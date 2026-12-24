@@ -58,14 +58,20 @@ Idempotently installs:
 ## Key Files
 - [`AGENTS.md`](AGENTS.md) — Minimal router & compliance guardrails
 - [`glossary.md`](glossary.md) — 45+ canonical underwriting/bureau/legal terms
+- [`RJ_CREDIT_APPROVAL_PLAYBOOK.md`](RJ_CREDIT_APPROVAL_PLAYBOOK.md) — Evidence hierarchy (`A1`–`D`), 60-field taxonomy, FCRA/ECOA/Reg Z/CROA boundaries, 12 agent roles & freshness cadence
+- [`RJ_CREDIT_APPROVAL_KNOWLEDGE_DIRECTORY.md`](RJ_CREDIT_APPROVAL_KNOWLEDGE_DIRECTORY.md) — Full 174-source directory (74 YouTube channels, 14 videos, 86 written references)
+- [`RJ_CREDIT_APPROVAL_RESEARCH_AGENT.md`](RJ_CREDIT_APPROVAL_RESEARCH_AGENT.md) — Portable lending research agent spec
+- [`data/rj_source_registry.json`](data/rj_source_registry.json) / [`rj_source_registry.csv`](data/rj_source_registry.csv) — 174 curated US lending records (Tiers `A1`–`D`)
+- [`data/rj_data_point_template.csv`](data/rj_data_point_template.csv) — Canonical 60-column DP observation template
 - [`FACT_CHECK_AUDIT_LOG.md`](FACT_CHECK_AUDIT_LOG.md) — Full 2026 verification audit (SBSS sunset, SOP 50 10 8.1, CA/NY disclosures, defunct lenders & fraud myths)
 - [`RECENT_2026_CORPUS.md`](RECENT_2026_CORPUS.md) — Dedicated 2026-only corpus covering 47 public 2026 videos
 - [`CREDIT_PLUG_MASTER_DOSSIER_2026.md`](CREDIT_PLUG_MASTER_DOSSIER_2026.md) — 1,666-video channel breakdown, CU S–D tier list & 113 links
 - [`DATA_POINTS_AND_INPUT_SCHEMA.md`](DATA_POINTS_AND_INPUT_SCHEMA.md) — Complete 5-layer intake checklist & schema
 - [`data/lender_matrix.json`](data/lender_matrix.json) — 49 lenders (43 active + 6 quarantined defunct)
 - [`data/underwriting_rules.json`](data/underwriting_rules.json) — SBA 13 CFR § 120.110, high-risk NAICS, 11-state disclosure laws, issuer velocity rules & bank red-flag regexes
+- [`cloudflare/`](cloudflare/) — Production Cloudflare Worker (`funding.rjbusinesssolutions.org`: D1, R2, Workers AI 5-Agent Council, `toMarkdown` Edge OCR, What-If Simulator, CA/NY APR Disclosures, Magic-Link Intake, 174-Source Intel Explorer)
 - [`underwriting_engine.py`](underwriting_engine.py) — Deterministic PDF/text parser + loan matcher + funding sequencer
-- [`portal_server.py`](portal_server.py) — Local FastAPI dark-mode PDF upload portal (`http://127.0.0.1:8090`)
+- [`portal_server.py`](portal_server.py) — Optional local FastAPI dark-mode PDF upload portal (`http://127.0.0.1:8090`)
 - [`crm_bridge.py`](crm_bridge.py) — CRM webhook dispatcher with JSONL outbox fallback
 - [`install_global.py`](install_global.py) — Idempotent global installer for skills, MCP, rule & CLI shim
 - [`mcp_brain_server.py`](mcp_brain_server.py) — 8-tool FastMCP stdio server

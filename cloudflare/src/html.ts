@@ -231,7 +231,7 @@ export const PORTAL_HTML = `<!doctype html>
     <div class="logo-mark">RJ</div>
     <div>
       <h1>RJ Sovereign Funding &amp; Underwriting Portal</h1>
-      <div class="sub-brand">49 Fact-Checked Lenders · 1,666 @creditplug Videos · 2026 SBA &amp; 11-State Disclosure Guard</div>
+      <div class="sub-brand">49 Lenders · 174 Curated Sources (A1–D) · 1,666 @creditplug Videos · 2026 SBA &amp; 11-State Disclosure Guard</div>
     </div>
     <span class="badge b-edge">CLOUDFLARE EDGE</span>
     <span class="badge b-zero">ZERO-LEAK BROWSER PDF PARSER</span>
@@ -548,12 +548,46 @@ export const PORTAL_HTML = `<!doctype html>
 
   <!-- 4. Live Brain Search -->
   <section class="card no-print">
-    <h2>Live Funding Brain Search (1,666 @creditplug Videos + 2026 Fact-Checks)</h2>
+    <h2>Live Funding Brain Search (49 Lenders + 174 Curated Sources + 1,666 @creditplug Videos)</h2>
     <div class="row-actions">
-      <input id="askQ" placeholder="Try: SBA SBSS sunset, Cashera, Gusto Payroll Bridge, Navy Federal 91/3..." style="flex:1" onkeydown="if(event.key==='Enter')askBrain()" />
+      <input id="askQ" placeholder="Try: Navy Federal, SBA SOP 50 10 8.1, FCRA dispute, Doctor of Credit, Cashera..." style="flex:1" onkeydown="if(event.key==='Enter')askBrain()" />
       <button class="btn btn-sec" onclick="askBrain()">Search Brain</button>
     </div>
     <div id="askOut" class="small" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 5. 174-Source RJ Credit Approval Intelligence Explorer -->
+  <section class="card no-print" id="sourceExplorerCard">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
+      <div>
+        <h2 style="color:var(--cyan)">📚 174-Source Credit Approval Intelligence Registry (Evidence Tiers A1–D)</h2>
+        <div class="small">74 YouTube channels · 14 video pointers · 86 written primary/editorial/community sources. <b>A1 official written rules override C/D creator/community observations.</b></div>
+      </div>
+      <div class="row-actions">
+        <a class="btn btn-sec" href="/api/sources/template.csv" download="RJ-Credit-Approval-Data-Point-Template.csv" style="text-decoration:none">⬇ 60-Col DP Template CSV</a>
+        <button class="btn btn-gold" onclick="loadSources()">Browse All 174 Sources</button>
+      </div>
+    </div>
+    <div class="row-actions" style="margin-bottom:10px">
+      <input id="srcQ" placeholder="Filter by lender, bureau, rule, creator (e.g. Experian, CFPB, SBA, Chase, Wallet Monkey)..." style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')loadSources()" />
+      <select id="srcTier" style="width:185px" onchange="loadSources()">
+        <option value="">All Evidence Tiers</option>
+        <option value="A1">A1 — Official Written</option>
+        <option value="A2">A2 — Institutional Video</option>
+        <option value="B">B — Editorial Synthesis</option>
+        <option value="C">C — Creator / Training</option>
+        <option value="D">D — Community Self-Report</option>
+      </select>
+      <select id="srcFmt" style="width:140px" onchange="loadSources()">
+        <option value="">All Formats</option>
+        <option value="channel">Channels</option>
+        <option value="video">Videos</option>
+        <option value="written">Written</option>
+      </select>
+      <button class="btn btn-sec" onclick="loadSources()">Filter</button>
+    </div>
+    <div id="srcSummary" class="small" style="margin-bottom:8px"></div>
+    <div style="max-height:360px;overflow:auto"><table id="srcTable"></table></div>
   </section>
 </main>
 
@@ -1130,10 +1164,36 @@ async function askBrain(){
   const r = await fetch('/api/ask?q='+encodeURIComponent(q));
   const d = await r.json();
   let html = '';
-  if(d.matching_lenders.length) html += '<b>Lenders:</b> '+d.matching_lenders.map(l=>esc(l.name)+' ['+esc(l.status)+']').join(' · ')+'<br/>';
-  if(d.fact_checks_and_knowledge.length) html += '<b>Fact-Checks:</b> '+d.fact_checks_and_knowledge.map(k=>'['+esc(k.kind)+'] '+esc(k.title)).join(' · ')+'<br/>';
-  if(d.matching_videos.length) html += '<b>Videos:</b> '+d.matching_videos.map(v=>'<a style="color:var(--cyan)" target="_blank" href="'+esc(v.url)+'">'+esc(v.title)+'</a>').join(' · ');
+  if(d.matching_lenders?.length) html += '<b>Lenders:</b> '+d.matching_lenders.map(l=>esc(l.name)+' ['+esc(l.status)+']').join(' · ')+'<br/>';
+  if(d.fact_checks_and_knowledge?.length) html += '<b>Fact-Checks &amp; Rules:</b> '+d.fact_checks_and_knowledge.map(k=>'['+esc(k.kind)+'] '+esc(k.title)).join(' · ')+'<br/>';
+  if(d.matching_sources?.length) html += '<b>Curated Sources (A1–D):</b> '+d.matching_sources.map(s=>'<a style="color:var(--gold)" target="_blank" href="'+esc(s.url)+'">['+esc(s.evidence_tier)+'] '+esc(s.name)+'</a>').join(' · ')+'<br/>';
+  if(d.matching_videos?.length) html += '<b>@creditplug Videos:</b> '+d.matching_videos.map(v=>'<a style="color:var(--cyan)" target="_blank" href="'+esc(v.url)+'">'+esc(v.title)+'</a>').join(' · ');
   document.getElementById('askOut').innerHTML = html || 'No matches.';
+}
+
+async function loadSources(){
+  const q = document.getElementById('srcQ').value.trim();
+  const tier = document.getElementById('srcTier').value;
+  const fmtVal = document.getElementById('srcFmt').value;
+  const params = new URLSearchParams();
+  if(q) params.set('q', q);
+  if(tier) params.set('tier', tier);
+  if(fmtVal) params.set('format', fmtVal);
+  const r = await fetch('/api/sources?'+params.toString());
+  const d = await r.json();
+  const tc = d.tier_counts || {};
+  document.getElementById('srcSummary').innerHTML =
+    'Showing <b>'+d.count+'</b> of <b>'+d.total_registry+'</b> curated records (as of '+esc(d.as_of)+') · '+
+    '<span class="pill ok">A1: '+(tc.A1||0)+'</span> '+
+    '<span class="pill info">A2: '+(tc.A2||0)+'</span> '+
+    '<span class="pill gold">B: '+(tc.B||0)+'</span> '+
+    '<span class="pill warn">C: '+(tc.C||0)+'</span> '+
+    '<span class="pill bad">D: '+(tc.D||0)+'</span>';
+  const tierCls = t => t==='A1'?'ok':t==='A2'?'info':t==='B'?'gold':t==='C'?'warn':'bad';
+  document.getElementById('srcTable').innerHTML =
+    '<thead><tr><th>Tier</th><th>Source</th><th>Type / Format</th><th>Category</th><th>Focus / Verification Note</th></tr></thead><tbody>'+
+    ((d.sources||[]).map(s=>'<tr><td><span class="pill '+tierCls(s.evidence_tier)+'">'+esc(s.evidence_tier)+'</span></td><td><a style="color:var(--cyan);font-weight:700" target="_blank" href="'+esc(s.url)+'">'+esc(s.name)+'</a></td><td class="small">'+esc(s.source_type)+' · '+esc(s.format)+'</td><td class="small">'+esc(s.category)+'</td><td class="small">'+esc(s.focus)+'</td></tr>').join('') || '<tr><td colspan="5" class="small">No matching sources.</td></tr>')+
+    '</tbody>';
 }
 </script>
 </body>

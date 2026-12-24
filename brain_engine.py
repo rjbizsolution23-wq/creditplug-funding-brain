@@ -31,7 +31,12 @@ DOC_FILES = [
     ("fact_check", BRAIN_DIR / "FACT_CHECK_AUDIT_LOG.md"),
     ("dossier", BRAIN_DIR / "CREDIT_PLUG_MASTER_DOSSIER_2026.md"),
     ("schema", BRAIN_DIR / "DATA_POINTS_AND_INPUT_SCHEMA.md"),
+    ("recent_2026", BRAIN_DIR / "RECENT_2026_CORPUS.md"),
+    ("rj_playbook", BRAIN_DIR / "RJ_CREDIT_APPROVAL_PLAYBOOK.md"),
+    ("rj_directory", BRAIN_DIR / "RJ_CREDIT_APPROVAL_KNOWLEDGE_DIRECTORY.md"),
+    ("rj_research_agent", BRAIN_DIR / "RJ_CREDIT_APPROVAL_RESEARCH_AGENT.md"),
 ]
+SOURCE_REGISTRY_PATH = DATA_DIR / "rj_source_registry.json"
 
 
 @contextmanager
@@ -75,6 +80,7 @@ def build_brain(db_path: Optional[Path] = None) -> Dict[str, Any]:
         "lenders_active": 0,
         "lenders_defunct_quarantined": 0,
         "knowledge_sections": 0,
+        "curated_sources": 0,
         "skills": 0,
     }
 
@@ -89,6 +95,8 @@ def build_brain(db_path: Optional[Path] = None) -> Dict[str, Any]:
             DROP TABLE IF EXISTS knowledge_fts;
             DROP TABLE IF EXISTS skills;
             DROP TABLE IF EXISTS skills_fts;
+            DROP TABLE IF EXISTS sources;
+            DROP TABLE IF EXISTS sources_fts;
 
             CREATE TABLE videos (
                 video_id TEXT PRIMARY KEY,
@@ -134,6 +142,21 @@ def build_brain(db_path: Optional[Path] = None) -> Dict[str, Any]:
                 body TEXT
             );
             CREATE VIRTUAL TABLE skills_fts USING fts5(name, description, body);
+
+            CREATE TABLE sources (
+                id TEXT PRIMARY KEY,
+                category TEXT,
+                name TEXT,
+                format TEXT,
+                source_type TEXT,
+                evidence_tier TEXT,
+                url TEXT,
+                focus TEXT,
+                retrieved_on TEXT,
+                verification TEXT,
+                claim_validation TEXT
+            );
+            CREATE VIRTUAL TABLE sources_fts USING fts5(id UNINDEXED, name, category, source_type, evidence_tier, focus);
             """
         )
 
@@ -234,7 +257,29 @@ def build_brain(db_path: Optional[Path] = None) -> Dict[str, Any]:
                 )
                 stats["skills"] += 1
 
-    MANIFEST_PATH.write_text(json.dumps({"name": "Credit Plug & Verified Funding Underwriting Brain", "version": "1.0.0", "stats": stats}, indent=2), encoding="utf-8")
+        # Curated RJ Credit Approval Source Registry (174 records, Tiers A1-D)
+        if SOURCE_REGISTRY_PATH.exists():
+            reg = json.loads(SOURCE_REGISTRY_PATH.read_text(encoding="utf-8"))
+            for s in reg.get("sources", []):
+                conn.execute(
+                    "INSERT OR REPLACE INTO sources VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        s.get("id", ""), s.get("category", ""), s.get("name", ""), s.get("format", ""),
+                        s.get("source_type", ""), s.get("evidence_tier", ""), s.get("url", ""),
+                        s.get("focus", ""), s.get("retrieved_on", ""), s.get("verification", ""),
+                        s.get("claim_validation", ""),
+                    ),
+                )
+                conn.execute(
+                    "INSERT INTO sources_fts (id, name, category, source_type, evidence_tier, focus) VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        s.get("id", ""), s.get("name", ""), s.get("category", ""),
+                        s.get("source_type", ""), s.get("evidence_tier", ""), s.get("focus", ""),
+                    ),
+                )
+                stats["curated_sources"] += 1
+
+    MANIFEST_PATH.write_text(json.dumps({"name": "Credit Plug & RJ Credit Approval Intelligence Brain", "version": "2.0.0", "stats": stats}, indent=2), encoding="utf-8")
     return stats
 
 
@@ -288,10 +333,22 @@ def ask_brain(query: str, limit: int = 6, db_path: Optional[Path] = None) -> Dic
                 (fq,),
             ).fetchall()
         ]
+        sources = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT sr.id, sr.name, sr.category, sr.format, sr.source_type, sr.evidence_tier, sr.url, sr.focus, sr.retrieved_on, bm25(sources_fts) AS rank
+                FROM sources_fts JOIN sources sr ON sr.id = sources_fts.id
+                WHERE sources_fts MATCH ? ORDER BY rank LIMIT ?
+                """,
+                (fq, limit),
+            ).fetchall()
+        ]
     return {
         "query": query,
         "matching_lenders": lenders,
         "fact_checks_and_knowledge": knowledge,
+        "matching_sources": sources,
         "matching_videos": videos,
         "recommended_skills": skills,
     }
@@ -302,10 +359,15 @@ def get_stats(db_path: Optional[Path] = None) -> Dict[str, Any]:
     if not target.exists():
         return build_brain(target)
     with get_conn(target) as conn:
+        try:
+            curated = conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
+        except Exception:
+            curated = 0
         return {
             "videos": conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0],
             "lenders_active": conn.execute("SELECT COUNT(*) FROM lenders WHERE status='active'").fetchone()[0],
             "lenders_defunct_quarantined": conn.execute("SELECT COUNT(*) FROM lenders WHERE status!='active'").fetchone()[0],
             "knowledge_sections": conn.execute("SELECT COUNT(*) FROM knowledge").fetchone()[0],
+            "curated_sources": curated,
             "skills": conn.execute("SELECT COUNT(*) FROM skills").fetchone()[0],
         }

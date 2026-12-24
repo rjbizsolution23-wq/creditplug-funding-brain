@@ -2,7 +2,7 @@ import { runAgentChat, runAgentCouncil, type AiBinding } from "./agents";
 import { calculateCommercialDisclosure, type DisclosureInput } from "./disclosures";
 import { PORTAL_HTML } from "./html";
 import { renderIntakeHtml } from "./intake_html";
-import { askBrain, getBrainStats } from "./search";
+import { askBrain, getBrainStats, listSources } from "./search";
 import {
   createIntakeLink,
   listAudit,
@@ -172,6 +172,92 @@ export default {
 
       if (pathname === "/api/rules" && method === "GET") {
         return jsonResp(RULES);
+      }
+
+      // 174 Curated Sources Registry (Tiers A1 / A2 / B / C / D)
+      if (pathname === "/api/sources" && method === "GET") {
+        return jsonResp(
+          listSources({
+            q: url.searchParams.get("q") || undefined,
+            tier: url.searchParams.get("tier") || undefined,
+            format: url.searchParams.get("format") || undefined,
+            category: url.searchParams.get("category") || undefined,
+            limit: parseInt(url.searchParams.get("limit") || "200", 10) || 200,
+          })
+        );
+      }
+
+      // Canonical 60-column DP Capture Template CSV download
+      if (pathname === "/api/sources/template.csv" && method === "GET") {
+        const hdr = "observation_id,source_id,source_url,source_locator,published_date,retrieved_on,application_date,lender_legal_name,brand,product_name,product_family,state,stage,outcome,data_point_type,evidence_tier,score_model,score_source,score_as_of,score_range,reported_bureaus,hard_inquiries_30d,hard_inquiries_90d,hard_inquiries_180d,hard_inquiries_365d,new_accounts_30d,new_accounts_90d,new_accounts_180d,new_accounts_365d,new_accounts_730d,revolving_utilization_pct,highest_card_utilization_pct,oldest_age_months,avg_age_months,derogatory_summary,loan_amount_requested,loan_amount_approved,credit_limit,apr_pct,term_months,fees_usd,annual_income_bracket,monthly_debt_bracket,dti_pct,membership_status,relationship_age_months,business_age_months,annual_business_revenue_bracket,pg_required,collateral,ltv_pct,prequal_inquiry_type,formal_inquiry_type,adverse_action_reason,documented_policy_url,consent_basis,dedup_key,review_status,next_review_date,uncertainty_notes\n";
+        return new Response(hdr, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="RJ-Credit-Approval-Data-Point-Template.csv"',
+            ...CORS_HEADERS,
+            ...SEC_HEADERS,
+          },
+        });
+      }
+
+      // Structured 60-field Data-Point Observations (D1)
+      if (pathname === "/api/observations" && method === "GET") {
+        if (!env.DB) return jsonResp({ count: 0, observations: [] });
+        const rows = await env.DB.prepare(
+          `SELECT observation_id, brand, product_name, state, stage, outcome, evidence_tier, score_model, reported_bureaus, loan_amount_approved, credit_limit, apr_pct, created_at
+           FROM dp_observations ORDER BY created_at DESC LIMIT 100`
+        ).all();
+        return jsonResp({ count: (rows.results || []).length, observations: rows.results || [] });
+      }
+      if (pathname === "/api/observations" && method === "POST") {
+        if (!env.DB) return jsonResp({ error: "D1 database unavailable" }, 503);
+        const body = (await request.json()) as Record<string, any>;
+        const oid = body.observation_id || newId("obs");
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          `INSERT OR REPLACE INTO dp_observations (
+            observation_id, source_id, source_url, application_date, lender_legal_name, brand,
+            product_name, product_family, state, stage, outcome, evidence_tier, score_model,
+            reported_bureaus, revolving_utilization_pct, loan_amount_requested, loan_amount_approved,
+            credit_limit, apr_pct, term_months, dti_pct, business_age_months, pg_required,
+            prequal_inquiry_type, formal_inquiry_type, adverse_action_reason, payload_json, dedup_key, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            oid,
+            body.source_id || null,
+            body.source_url || null,
+            body.application_date || null,
+            body.lender_legal_name || null,
+            body.brand || null,
+            body.product_name || null,
+            body.product_family || null,
+            body.state || null,
+            body.stage || "formal_application",
+            body.outcome || "unknown",
+            body.evidence_tier || "D",
+            body.score_model || null,
+            body.reported_bureaus || null,
+            body.revolving_utilization_pct ?? null,
+            body.loan_amount_requested ?? null,
+            body.loan_amount_approved ?? null,
+            body.credit_limit ?? null,
+            body.apr_pct ?? null,
+            body.term_months ?? null,
+            body.dti_pct ?? null,
+            body.business_age_months ?? null,
+            body.pg_required || null,
+            body.prequal_inquiry_type || null,
+            body.formal_inquiry_type || null,
+            body.adverse_action_reason || null,
+            JSON.stringify(body),
+            body.dedup_key || null,
+            now
+          )
+          .run();
+        await logAudit(env.DB, "DP_OBSERVATION_LOGGED", "broker", `Logged DP observation ${oid} (${body.brand || "lender"} / Tier ${body.evidence_tier || "D"})`);
+        return jsonResp({ status: "saved", observation_id: oid });
       }
 
       // Edge OCR for scanned PDFs / phone photos via Workers AI toMarkdown()

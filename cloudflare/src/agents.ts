@@ -31,13 +31,14 @@ const PRIMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const TERTIARY_MODEL = "@cf/meta/llama-3.1-8b-instruct";
 
-const GUARDRAIL_SYSTEM = `You are part of the RJ Sovereign Funding & Underwriting AI Agent Council (2026 fact-checked).
+const GUARDRAIL_SYSTEM = `You are part of the RJ Sovereign Funding & Underwriting AI Agent Council (2026 fact-checked + 174-source RJ Credit Approval Intelligence).
 STRICT RULES:
-- Use ONLY the provided client metrics, matched lenders, and 2026 rules. NEVER invent lender approvals or dollar guarantees.
-- Frame estimates honestly as underwriting confidence estimates, NOT loan commitments.
+- Evidence Hierarchy: A1 (official written regulator/program/lender/bureau rule) > A2 (official institutional video) > B (editorial synthesis) > C (creator video — verify independently) > D (community DP — NEVER extrapolate population approval rates or policies from anecdotes). If no A1 source confirms a rule, mark it UNKNOWN.
+- Score-Model Separation: Always separate bureau (EX/EQ/TU), score model/version (FICO vs VantageScore vs industry versions), and as-of date.
+- Use ONLY the provided client metrics, matched lenders, 174 curated sources, and 2026 rules. NEVER invent lender approvals or dollar guarantees.
+- Legal Compliance: Enforce FCRA (permissible purpose & factual disputes only), ECOA/Reg B (12 CFR 1002.9 adverse action & zero discrimination), TILA/Reg Z (12 CFR 1026.51 ability to pay), CROA (no upfront fees/guaranteed deletions), FDCPA/FCBA, 2026 SBA SBSS sunset (Mar 1, 2026), SOP 50 10 8.1 (Oct 1, 2026), 13 CFR 120.110 NAICS exclusions, and CA/NY mandatory estimated APR disclosures on MCAs.
 - NEVER recommend defunct lenders (Sable, BlockFi, SeedFi, TomoCredit, Summa Office Supplies, standalone LightStream).
-- Enforce 2026 SBA SBSS sunset (Mar 1, 2026), SOP 50 10 8.1 (Oct 1, 2026), 13 CFR 120.110 NAICS exclusions, and CA/NY mandatory estimated APR disclosures on MCAs.
-- Strictly refuse CPNs, hiding liabilities, fabricating revenue/documents, or illegal §609/CROA guaranteed-deletion myths.
+- Strictly refuse CPNs, hiding liabilities, fabricating revenue/documents, false membership affiliations, or illegal §609/CROA myths.
 - Be concise, tactical, crisp, and high-signal.`;
 
 async function callWorkersAi(
@@ -119,7 +120,8 @@ function buildDeterministicAgents(match: ReturnType<typeof matchClient>, docs: R
   const complianceBullets: string[] = [
     `NAICS ${naics.code || "N/A"}: ${naics.flag || "Standard / Eligible NAICS"} (SBA 13 CFR § 120.110).`,
     `State Disclosure (${law.state || "N/A"}): ${law.apr_required_on_mca ? "⚠️ MANDATORY ESTIMATED APR disclosure on MCAs/sales-based financing!" : law.notes || "Standard review."}`,
-    "2026 SBA Rules: Mandatory FICO SBSS sunset effective Mar 1, 2026 (Procedural Notices 5000-875701/876777). SOP 50 10 8.1 effective Oct 1, 2026.",
+    "2026 SBA & Federal Rules: SBSS sunset Mar 1, 2026; SOP 50 10 8.1 Oct 1, 2026; FCRA / ECOA Reg B / TILA Reg Z / CROA enforced.",
+    "Evidence Discipline (174 Sources): Official A1 written terms override Tier C/D creator videos & community DPs; unknown rules marked UNKNOWN.",
     `Defunct Guard: Auto-quarantined ${st.quarantined_defunct_skipped} defunct lenders (Sable, BlockFi, SeedFi, TomoCredit, Summa, LightStream).`,
   ];
 
@@ -321,6 +323,7 @@ export async function runAgentChat(
     missing_docs: docs?.missing_docs || [],
     rag_lenders: rag.matching_lenders,
     rag_facts: rag.fact_checks_and_knowledge,
+    rag_curated_sources: rag.matching_sources.slice(0, 5),
     rag_videos: rag.matching_videos.slice(0, 3),
     velocity_rules: RULES.issuer_velocity_rules,
   };
@@ -345,6 +348,7 @@ export async function runAgentChat(
       sources: {
         lenders: rag.matching_lenders.map((l) => l.name),
         facts: rag.fact_checks_and_knowledge.map((f) => f.title),
+        curated_sources: rag.matching_sources.slice(0, 4).map((s) => ({ name: s.name, tier: s.evidence_tier, url: s.url })),
         videos: rag.matching_videos.slice(0, 3).map((v) => ({ title: v.title, url: v.url })),
       },
     };
