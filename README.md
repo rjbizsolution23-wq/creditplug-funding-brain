@@ -1,0 +1,64 @@
+# Funding & Underwriting Agent Brain (`funding_brain/`)
+
+A fact-checked **Business Funding, Credit Report & Bank Statement Underwriting Corpus + Matcher Engine** built from **Credit Plug's full 1,666-video YouTube channel (`@creditplug`)** + the seed video [`xM9yT8fdtxk`](https://www.youtube.com/watch?v=xM9yT8fdtxk) (*Cashera Instant*), cross-verified against official 2026 primary sources (`sba.gov`, `ecfr.gov`, `sec.gov`, `ftc.gov`, `cfpb.gov`, and lender disclosures).
+
+- **GitHub:** https://github.com/rjbizsolution23-wq/creditplug-funding-brain
+- **License:** MIT
+
+## Quick Commands
+
+```powershell
+# Rebuild SQLite WAL + FTS5 Brain
+python funding_brain/brain_cli.py build
+
+# Search 1,666 videos, fact-checks, 49 lenders & rules
+python funding_brain/brain_cli.py ask "SBA SBSS sunset Cashera"
+
+# Match a client credit report + bank statements profile against all 49 lenders
+python funding_brain/brain_cli.py match --profile funding_brain/examples/sample_client_profile.json
+
+# Parse a real PDF/TXT business bank statement for NSFs, MCA debits, ADB & gambling/crypto flags
+python funding_brain/brain_cli.py parse-bank path/to/statement.pdf
+
+# Parse a real PDF/TXT credit report for FICO scores, utilization, collections & inquiries
+python funding_brain/brain_cli.py parse-credit path/to/credit_report.pdf
+
+# Launch the local PDF Upload Web Portal (http://127.0.0.1:8090)
+python funding_brain/portal_server.py
+
+# Wire globally (4 skills x 4 agent dirs, 8-tool MCP server, global rule, funding-brain CLI)
+python funding_brain/install_global.py
+
+# Run automated verification suite
+pytest funding_brain/tests/test_funding_brain.py -v
+```
+
+## Web Upload Portal & CRM Integration
+
+- **Web Upload Portal (`portal_server.py`):** Local FastAPI single-file portal running on `http://127.0.0.1:8090` for zero-leak bank statement/credit report PDF parsing, 49-lender matching, corpus Q&A, and one-click CRM push.
+  - Endpoints: `GET /`, `GET /health`, `POST /api/parse-bank`, `POST /api/parse-credit`, `POST /api/match`, `POST /api/push-crm`, `POST /api/ask`.
+- **RJ Sovereign CRM Bridge (`crm_bridge.py`):** Posts scored underwriting results to `http://127.0.0.1:8040/api/webhook/activity` (with `X-Webhook-Secret`), and automatically falls back to `data/crm_outbox.jsonl` if the CRM server is offline.
+- **Native CRM Endpoint:** In `rj_sovereign_crm/engine/crm_pipeline_bridge.py`, `"Business Funding & Credit Advisory"` is registered in `NICHE_BLUEPRINTS` and `POST /api/funding/underwrite` runs the deterministic matcher and auto-creates a scored Deal + Activity entry.
+
+## Global Wiring (`install_global.py`)
+
+Idempotently installs:
+- **4 `SKILL.md` modules** (`underwrite-client-funding`, `bank-statement-forensics`, `credit-profile-optimizer`, `funding-sequence-architect`) into `~/.agents/skills`, `~/.gemini/config/skills`, `~/.claude/skills`, and `~/.codex/skills`.
+- **8-tool FastMCP Server (`creditplug-funding-brain`)** into Antigravity (`~/.gemini/config/mcp_config.json`), Cursor (`~/.cursor/mcp.json`), Codex (`~/.codex/config.toml`), and Claude Code (`claude mcp add -s user`). Existing config files are backed up as `.bak_*` before edits.
+- **Global rule:** `~/.gemini/config/rules/creditplug-funding-brain.md`.
+- **Global CLI shim:** `funding-brain` in `~/.local/bin` and Python `Scripts`.
+
+## Key Files
+- [`AGENTS.md`](AGENTS.md) — Minimal router & compliance guardrails
+- [`glossary.md`](glossary.md) — 45+ canonical underwriting/bureau/legal terms
+- [`FACT_CHECK_AUDIT_LOG.md`](FACT_CHECK_AUDIT_LOG.md) — Full 2026 verification audit (SBSS sunset, SOP 50 10 8.1, CA/NY disclosures, defunct lenders & fraud myths)
+- [`RECENT_2026_CORPUS.md`](RECENT_2026_CORPUS.md) — Dedicated 2026-only corpus covering 47 public 2026 videos
+- [`CREDIT_PLUG_MASTER_DOSSIER_2026.md`](CREDIT_PLUG_MASTER_DOSSIER_2026.md) — 1,666-video channel breakdown, CU S–D tier list & 113 links
+- [`DATA_POINTS_AND_INPUT_SCHEMA.md`](DATA_POINTS_AND_INPUT_SCHEMA.md) — Complete 5-layer intake checklist & schema
+- [`data/lender_matrix.json`](data/lender_matrix.json) — 49 lenders (43 active + 6 quarantined defunct)
+- [`data/underwriting_rules.json`](data/underwriting_rules.json) — SBA 13 CFR § 120.110, high-risk NAICS, 11-state disclosure laws, issuer velocity rules & bank red-flag regexes
+- [`underwriting_engine.py`](underwriting_engine.py) — Deterministic PDF/text parser + loan matcher + funding sequencer
+- [`portal_server.py`](portal_server.py) — Local FastAPI dark-mode PDF upload portal (`http://127.0.0.1:8090`)
+- [`crm_bridge.py`](crm_bridge.py) — CRM webhook dispatcher with JSONL outbox fallback
+- [`install_global.py`](install_global.py) — Idempotent global installer for skills, MCP, rule & CLI shim
+- [`mcp_brain_server.py`](mcp_brain_server.py) — 8-tool FastMCP stdio server

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "creditplug-funding-brain": {
+      "command": "python",
+      "args": [
+        "/ABSOLUTE/PATH/TO/creditplug-funding-brain/mcp_brain_server.py"
+      ]
+    }
+  }
+}

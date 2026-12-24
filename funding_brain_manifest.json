@@ -1,0 +1,15 @@
+{
+  "name": "Credit Plug & Verified Funding Underwriting Brain",
+  "version": "1.0.0",
+  "stats": {
+    "built_at": "2026-12-24T05:34:08.971368+00:00",
+    "videos": 1666,
+    "deep_videos": 148,
+    "extracted_links": 113,
+    "lenders_total": 49,
+    "lenders_active": 43,
+    "lenders_defunct_quarantined": 6,
+    "knowledge_sections": 13,
+    "skills": 4
+  }
+}

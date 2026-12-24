@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "creditplug-funding-brain"
+version = "1.0.0"
+description = "Fact-checked 2026 Business Funding, Credit Report & Bank Statement Underwriting Corpus, Deterministic 49-Lender Matcher, PDF Upload Web Portal UI, CRM Bridge & 8-tool FastMCP Server."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+portal = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9", "httpx>=0.27", "pdfplumber>=0.11", "pymupdf>=1.24", "pypdf>=4.0"]
+mcp = ["mcp>=1.0.0"]
+dev = ["pytest>=8.0.0", "httpx>=0.27"]
+
+[project.scripts]
+funding-brain = "brain_cli:main"
+
+[tool.setuptools]
+py-modules = ["underwriting_engine", "brain_engine", "brain_cli", "crm_bridge", "portal_server", "mcp_brain_server", "install_global"]

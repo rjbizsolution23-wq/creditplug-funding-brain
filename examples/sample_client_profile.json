@@ -1,0 +1,40 @@
+{
+  "client_name": "Apex Logistics LLC (Sample)",
+  "personal_credit": {
+    "fico_8_ex": 695,
+    "fico_8_eq": 688,
+    "fico_8_tu": 702,
+    "revolving_utilization_pct": 14,
+    "total_revolving_limit_usd": 45000,
+    "new_personal_cards_24m": 2,
+    "new_personal_cards_12m": 1,
+    "personal_dti_pct": 28,
+    "stated_annual_income_usd": 145000,
+    "verifiable_w2_payroll_income_usd": 95000
+  },
+  "business": {
+    "entity_type": "llc",
+    "operating_state": "CA",
+    "time_in_business_months": 24,
+    "ein_active": true,
+    "naics_code": "484110",
+    "us_citizen_or_green_card": true,
+    "has_federal_debt_default_caivrs": false,
+    "active_platforms": ["quickbooks_online", "gusto", "stripe"],
+    "credit_union_memberships": ["nfcu"],
+    "owns_vehicle_year": 2021,
+    "vehicle_equity_usd": 18000
+  },
+  "bank_statements": {
+    "months_analyzed": 6,
+    "avg_monthly_true_net_revenue_usd": 38000,
+    "avg_daily_balance_usd": 29500,
+    "ending_balance_current_usd": 31000,
+    "nsf_count_per_month_max": 0,
+    "negative_balance_days_per_month_max": 0,
+    "existing_mca_positions_count": 0,
+    "daily_mca_debit_usd": 0,
+    "monthly_existing_debt_service_usd": 1400,
+    "annual_net_operating_income_usd": 85000
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "verified_date": "2026-12-23",
+  "sba_rules_2026": {
+    "sop_current": "SOP 50 10 8.1 (effective 2026-10-01; SOP 50 10 8 effective 2025-06-01)",
+    "fico_sbss_status": "SUNSET_2026_03_01 (Procedural Notices 5000-875701 and 5000-876777)",
+    "ineligible_categories_13_cfr_120_110": [
+      "lending_and_investing",
+      "passive_real_estate_landlords",
+      "speculative_businesses",
+      "gambling_over_one_third_revenue",
+      "adult_prurient_entertainment",
+      "multi_level_marketing_pyramid",
+      "nonprofit_organizations",
+      "life_insurance_companies"
+    ],
+    "ineligible_naics_prefixes": {
+      "5221": "Depository credit intermediation (banks/lending — 13 CFR 120.110)",
+      "5222": "Nondepository credit intermediation (lending/financing)",
+      "5223": "Activities related to credit intermediation / loan brokers",
+      "5239": "Other financial investment activities / speculation",
+      "524113": "Direct life insurance carriers",
+      "5311": "Lessors of real estate (passive landlords)",
+      "7132": "Gambling industries (>1/3 revenue ineligible)",
+      "713990": "Other amusement/recreation (check adult/gambling)",
+      "813": "Religious, civic, nonprofit associations"
+    },
+    "high_risk_naics_prefixes": {
+      "441120": "Used car dealers (bank-statement scrutiny / auto-decline on some MCAs)",
+      "454110": "Electronic shopping / eCom (dropshipping exclusions on 8fig)",
+      "4841": "General freight trucking (high volatility / fuel costs)",
+      "5613": "Employment / staffing agencies (AR factoring preferred)",
+      "5615": "Travel agencies (chargeback risk)",
+      "561612": "Security guards & investigation",
+      "7224": "Drinking places / bars (cash-intensive)",
+      "7225": "Restaurants (cash-intensive / food cost volatility)",
+      "812112": "Beauty salons / nail salons (cash-intensive)"
+    }
+  },
+  "commercial_financing_disclosure_laws": {
+    "CA": {"apr_required_on_mca": true, "regulator": "DFPI", "notes": "Estimated APR mandatory on sales-based financing/MCAs; annual provider reporting."},
+    "NY": {"apr_required_on_mca": true, "regulator": "NYDFS", "notes": "Estimated APR mandatory on commercial financing including MCAs."},
+    "FL": {"apr_required_on_mca": false, "regulator": "FL OFR", "notes": "Total dollar cost, payment schedule & broker disclosures required (no APR on MCA)."},
+    "GA": {"apr_required_on_mca": false, "regulator": "GA Dept", "notes": "Total dollar cost & fee disclosures required (no APR on MCA)."},
+    "VA": {"apr_required_on_mca": false, "regulator": "VA SCC", "notes": "Sales-based financing disclosures + provider registration required."},
+    "UT": {"apr_required_on_mca": false, "regulator": "UT DFI", "notes": "Commercial financing registration + total-cost disclosures required."},
+    "CT": {"apr_required_on_mca": false, "regulator": "CT DOB", "notes": "Provider registration + total-cost disclosures required."},
+    "KS": {"apr_required_on_mca": false, "regulator": "KS OSBC", "notes": "Commercial financing disclosures required."},
+    "MO": {"apr_required_on_mca": false, "regulator": "MO", "notes": "Commercial financing disclosures enacted."},
+    "TX": {"apr_required_on_mca": false, "regulator": "TX", "notes": "Commercial financing disclosures & registration requirements enacted."},
+    "LA": {"apr_required_on_mca": false, "regulator": "LA", "notes": "Commercial financing disclosures enacted."}
+  },
+  "issuer_velocity_rules": {
+    "chase_5_24": "Max 4 new personal cards across ALL issuers in trailing 24 months to open most Chase personal or business cards. Chase business cards do NOT add to 5/24 count.",
+    "amex_2_90_5_card": "Max 2 Amex revolving credit cards per 90 days, 1 per 5 days, max 5 open revolving Amex cards (charge cards excluded).",
+    "bofa_2_3_4_and_3_12": "Max 2 BofA cards/2 mo, 3/12 mo, 4/24 mo. All-bank limit: 3/12 (up to 7/12 with strong BofA deposit relationship).",
+    "citi_8_65": "Min 8 days between Citi personal apps; max 2 approved in 65 days.",
+    "nfcu_91_3": "Wait 91 days + 3 full statement cycles between NFCU card apps or CLIs; max 3 open primary unsecured NFCU cards."
+  },
+  "bank_statement_red_flag_patterns": {
+    "nsf_overdraft": "(?i)\\b(nsf|non[- ]sufficient|insufficient funds?|overdraft|od fee|returned item|ret item|paid overdraft)\\b",
+    "mca_debits": "(?i)\\b(ondeck|bluevine|fundbox|kapitus|credibly|fora fin|bitty|cashera|parafin|wayflyer|clearco|libertas|kalamata|everest bus|pearl cap|yellowstone|fwd fin|mca\\b|daily ach|merchant cash|receivables|split fund|swift cap|expansion cap|fox bus|unique fund)\\b",
+    "gambling": "(?i)\\b(draftkings|fanduel|betmgm|caesars sports|casino|poker|bovada|bet365|prizepicks|underdog fantasy|lottery|slots)\\b",
+    "crypto": "(?i)\\b(coinbase|kraken|binance|gemini trust|crypto\\.com|robinhood crypto|moonpay|bitstamp)\\b",
+    "internal_transfer": "(?i)\\b(transfer from|transfer to|online transfer|internal transfer|zelle from|venmo cashout|cash app\\*cash out|owner contrib|loan proceed|wire from self)\\b",
+    "negative_balance_marker": "(?i)(-\\$[\\d,]+\\.\\d{2}|\\$[\\d,]+\\.\\d{2}\\s*-|\\([\\$]?[\\d,]+\\.\\d{2}\\))"
+  },
+  "prohibited_illegal_practices": [
+    "CPN / Credit Profile Number / fake 9-digit SSN substitute (federal bank/mail fraud & identity theft)",
+    "Omitting/hiding liabilities or fabricating revenue/documents on credit applications (18 U.S.C. § 1344 / § 1014)",
+    "Promising guaranteed removal of accurate negative credit items or charging upfront CROA fees",
+    "Shelf corporation misrepresentation claiming nonexistent operating history or revenue"
+  ]
+}

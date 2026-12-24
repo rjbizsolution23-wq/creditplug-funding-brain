@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+funding_brain.db
+funding_brain.db-shm
+funding_brain.db-wal
+data/crm_outbox.jsonl
+*.bak*
+.env
