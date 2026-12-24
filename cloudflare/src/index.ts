@@ -4,6 +4,7 @@ import {
   LENDERS,
   RULES,
   aggregateBankStatements,
+  analyzeAllDocuments,
   matchClient,
   parseBankStatementText,
   parseCreditReportText,
@@ -178,6 +179,35 @@ export default {
       if (pathname === "/api/match" && method === "POST") {
         const profile = (await request.json()) as ClientProfile;
         return jsonResp(matchClient(profile));
+      }
+
+      if (pathname === "/api/analyze-docs" && method === "POST") {
+        const body = (await request.json()) as {
+          files?: Array<{ filename?: string; text?: string }>;
+          base_profile?: ClientProfile;
+        };
+        if (!Array.isArray(body.files) || body.files.length === 0) {
+          return jsonResp({ error: "Provide non-empty files: [{ filename, text }]" }, 400);
+        }
+        const docs = analyzeAllDocuments(
+          body.files.map((f) => ({ filename: String(f.filename || "document.txt"), text: String(f.text || "") }))
+        );
+        const base = body.base_profile || {};
+        const ext = docs.extracted_profile;
+        const merged: ClientProfile = {
+          client_name: ext.client_name || base.client_name,
+          personal_credit: { ...(base.personal_credit || {}), ...(ext.personal_credit || {}) },
+          business: {
+            ...(base.business || {}),
+            ...(ext.business || {}),
+            active_platforms: Array.from(
+              new Set([...(base.business?.active_platforms || []), ...(ext.business?.active_platforms || [])])
+            ).filter(Boolean),
+          },
+          bank_statements: { ...(base.bank_statements || {}), ...(ext.bank_statements || {}) },
+        };
+        const match = matchClient(merged);
+        return jsonResp({ docs, merged_profile: merged, match });
       }
 
       if (pathname === "/api/ask" && method === "GET") {

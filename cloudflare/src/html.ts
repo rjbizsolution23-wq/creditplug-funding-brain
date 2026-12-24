@@ -6,149 +6,405 @@ export const PORTAL_HTML = `<!doctype html>
 <title>RJ Sovereign Funding &amp; Underwriting Portal</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
-  :root{--bg:#090b10;--panel:#11151f;--panel2:#171d2b;--border:#252d40;--text:#e9eef7;--muted:#93a0b8;--gold:#f0d18e;--cyan:#38bdf8;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;}
+  :root{
+    --bg:#07090e;
+    --bg2:#0c1018;
+    --panel:#101521;
+    --panel2:#161d2d;
+    --border:#232c41;
+    --border-hi:#394868;
+    --text:#edf2fa;
+    --muted:#91a0ba;
+    --gold:#f0cf87;
+    --gold2:#d3a64a;
+    --emerald:#22c55e;
+    --cyan:#38bdf8;
+    --amber:#f59e0b;
+    --red:#ef4444;
+    --radius:16px;
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at top right,#162033 0%,var(--bg) 45%);color:var(--text);line-height:1.45}
-  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);background:rgba(9,11,16,.88);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(240,207,135,.10), transparent 60%),
+      radial-gradient(700px 450px at 10% 0%, rgba(56,189,248,.09), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    line-height:1.45;
+  }
+  header{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+    padding:14px 28px;border-bottom:1px solid var(--border);
+    background:rgba(7,9,14,.86);backdrop-filter:blur(14px);
+    position:sticky;top:0;z-index:30;
+  }
   .brand{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-  .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(240,209,142,.12);color:var(--gold);border:1px solid rgba(240,209,142,.35)}
-  .badge-edge{background:rgba(56,189,248,.12);color:var(--cyan);border:1px solid rgba(56,189,248,.35)}
-  main{max-width:1360px;margin:0 auto;padding:24px;display:grid;gap:20px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-  @media(max-width:980px){.grid2,.grid3,.kpis{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}
-  h1{font-size:18px;margin:0} h2{font-size:15px;margin:0 0 12px;color:var(--gold)} h3{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-  .drop{display:block;border:2px dashed #33415e;border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:.15s;background:rgba(23,29,43,.5)}
-  .drop:hover,.drop.drag{border-color:var(--gold);background:rgba(240,209,142,.08)}
-  .drop input{display:none}
-  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-  input,select,textarea{width:100%;background:#0c1018;border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:8px;font-size:13px}
-  input:focus,select:focus{outline:none;border-color:var(--gold)}
-  .btn{border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:13px;transition:.15s}
-  .btn-gold{background:linear-gradient(135deg,#f0d18e,#d4a84f);color:#0a0b0f}
-  .btn-gold:hover{filter:brightness(1.08)}
+  .logo-mark{
+    width:36px;height:36px;border-radius:10px;
+    background:linear-gradient(135deg,var(--gold),#a67c2e);
+    color:#0a0b0f;font-weight:900;font-size:15px;display:grid;place-items:center;
+    box-shadow:0 6px 20px rgba(240,207,135,.22);
+  }
+  h1{font-size:17px;margin:0;letter-spacing:-.01em}
+  .sub-brand{font-size:11px;color:var(--muted)}
+  .badge{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;letter-spacing:.04em}
+  .b-edge{background:rgba(56,189,248,.12);color:var(--cyan);border:1px solid rgba(56,189,248,.3)}
+  .b-zero{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+  main{max-width:1380px;margin:0 auto;padding:24px;display:grid;gap:20px}
+
+  /* Stepper */
+  .stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .step{
+    display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;
+    background:var(--panel);border:1px solid var(--border);font-size:12.5px;color:var(--muted);
+    transition:.18s;cursor:pointer;
+  }
+  .step.active{border-color:rgba(240,207,135,.55);color:var(--text);background:linear-gradient(135deg,rgba(240,207,135,.09),var(--panel))}
+  .step.done{border-color:rgba(34,197,94,.4);color:#bbf7d0}
+  .step-num{
+    width:24px;height:24px;border-radius:999px;display:grid;place-items:center;
+    font-weight:800;font-size:11px;background:var(--panel2);border:1px solid var(--border);flex-shrink:0;
+  }
+  .step.active .step-num{background:var(--gold);color:#090b10;border-color:var(--gold)}
+  .step.done .step-num{background:var(--emerald);color:#07130c;border-color:var(--emerald)}
+
+  .card{background:linear-gradient(180deg,rgba(22,29,45,.55),var(--panel));border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+  .card-hero{
+    background:
+      radial-gradient(600px 240px at 90% 0%, rgba(240,207,135,.10), transparent 65%),
+      linear-gradient(180deg,#121826,#0e131e);
+    border:1px solid var(--border-hi);
+  }
+  h2{font-size:16px;margin:0 0 6px;color:var(--text);display:flex;align-items:center;gap:8px}
+  .sec-sub{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+  h3{font-size:11px;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+
+  /* Unified Drop Vault */
+  .vault-drop{
+    display:block;border:2px dashed #3a4a6b;border-radius:16px;padding:30px 22px;text-align:center;
+    cursor:pointer;transition:.18s;background:rgba(12,16,24,.65);
+  }
+  .vault-drop:hover,.vault-drop.drag{
+    border-color:var(--gold);background:rgba(240,207,135,.06);transform:translateY(-1px);
+  }
+  .vault-drop input{display:none}
+  .vault-icon{font-size:32px;margin-bottom:6px;display:block}
+  .vault-title{font-size:16px;font-weight:800;color:var(--text)}
+  .vault-types{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:12px}
+  .type-chip{font-size:11px;padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--border);color:#cbd5e1}
+
+  .readiness-bar-wrap{margin-top:16px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .bar-track{height:8px;border-radius:999px;background:#1e2638;overflow:hidden;margin-top:8px}
+  .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--emerald));transition:width .35s ease}
+  .bar-fill-gold{background:linear-gradient(90deg,var(--gold2),var(--emerald))}
+
+  .doc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:14px}
+  .doc-item{
+    background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:11px 12px;
+    display:flex;flex-direction:column;gap:5px;position:relative;
+  }
+  .doc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .doc-name{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+  .doc-rm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:6px}
+  .doc-rm:hover{color:#f87171;background:rgba(239,68,68,.12)}
+
+  .btn{border:none;border-radius:10px;padding:9px 15px;font-weight:700;cursor:pointer;font-size:12.5px;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0a0b0f;box-shadow:0 6px 18px rgba(240,207,135,.18)}
+  .btn-gold:hover{filter:brightness(1.07);transform:translateY(-1px)}
   .btn-sec{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
   .btn-sec:hover{border-color:var(--gold)}
-  .kpi{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px}
-  .kpi .val{font-size:24px;font-weight:800;margin-top:4px}
-  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
-  .ok{background:rgba(34,197,94,.14);color:#4ade80}
-  .warn{background:rgba(245,158,11,.15);color:#fbbf24}
-  .bad{background:rgba(239,68,68,.15);color:#f87171}
-  .info{background:rgba(56,189,248,.14);color:#38bdf8}
+  .btn-lg{padding:12px 22px;font-size:14px}
+
+  /* Grids */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .top10-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(max-width:1024px){.kpis{grid-template-columns:repeat(2,1fr)}.top10-grid,.grid2,.grid3,.stepper{grid-template-columns:1fr}}
+
+  .kpi{background:linear-gradient(180deg,var(--panel2),#111725);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+  .kpi .val{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+  .kpi .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+  /* Tabs */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px}
+  .tab{
+    background:var(--bg2);color:var(--muted);border:1px solid var(--border);
+    border-radius:999px;padding:8px 15px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s;
+  }
+  .tab:hover{color:var(--text);border-color:var(--border-hi)}
+  .tab.active{background:rgba(240,207,135,.15);color:var(--gold);border-color:rgba(240,207,135,.55)}
+
+  .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .fchip{
+    background:var(--bg2);color:var(--muted);border:1px solid var(--border);
+    border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;
+  }
+  .fchip.active{background:rgba(56,189,248,.14);color:var(--cyan);border-color:rgba(56,189,248,.45)}
+
+  /* Top 10 Lender Card */
+  .lender-card{
+    background:linear-gradient(180deg,#141b2b,#0f1420);
+    border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;
+    transition:.18s;position:relative;overflow:hidden;
+  }
+  .lender-card:hover{border-color:rgba(240,207,135,.48);transform:translateY(-2px)}
+  .lender-card.rank-top{border-color:rgba(34,197,94,.4)}
+  .lc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .lc-rank{
+    width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+    font-weight:900;font-size:12px;background:rgba(240,207,135,.14);color:var(--gold);
+    border:1px solid rgba(240,207,135,.35);flex-shrink:0;
+  }
+  .lc-title{font-size:14.5px;font-weight:800;margin:0}
+  .lc-cat{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .lc-amount{text-align:right;white-space:nowrap}
+  .lc-amount .hi{font-size:17px;font-weight:800;color:#4ade80}
+  .lc-amount .lo{font-size:11px;color:var(--muted)}
+  .lc-reasons{display:flex;flex-wrap:wrap;gap:6px}
+  .reason-tag{font-size:11px;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:#d7e0ef}
+  .lc-docs{font-size:11.5px;color:var(--muted);border-top:1px dashed var(--border);padding-top:8px}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.02em}
+  .ok{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.28)}
+  .warn{background:rgba(245,158,11,.14);color:#fbbf24;border:1px solid rgba(245,158,11,.28)}
+  .bad{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.28)}
+  .info{background:rgba(56,189,248,.14);color:#38bdf8;border:1px solid rgba(56,189,248,.28)}
+  .gold{background:rgba(240,207,135,.15);color:var(--gold);border:1px solid rgba(240,207,135,.32)}
+
+  .auto-tag{font-size:9.5px;font-weight:800;color:var(--cyan);background:rgba(56,189,248,.14);padding:1px 6px;border-radius:999px;margin-left:5px}
+
+  label.fld{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:9px;font-size:13px}
+  input:focus,select:focus{outline:none;border-color:var(--gold)}
+
+  details.profile-drawer summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+    font-size:14.5px;font-weight:800;color:var(--gold);
+  }
+  details.profile-drawer summary::-webkit-details-marker{display:none}
+
   table{width:100%;border-collapse:collapse;font-size:12.5px}
   th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
-  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  th{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
   .alerts{display:flex;flex-direction:column;gap:8px}
-  .alert{padding:10px 12px;border-radius:10px;font-size:12.5px;border:1px solid var(--border);background:var(--panel2)}
+  .alert{padding:11px 13px;border-radius:11px;font-size:12.5px;border:1px solid var(--border);background:var(--panel2)}
   .alert.red{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08)}
   .alert.amber{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08)}
   .alert.green{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.08)}
-  .row-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .disclaimer{
+    font-size:11.5px;color:#cbd5e1;background:rgba(56,189,248,.07);
+    border:1px solid rgba(56,189,248,.22);border-radius:10px;padding:9px 12px;margin-bottom:14px;
+  }
+  .row-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
   .small{font-size:11.5px;color:var(--muted)}
-  @media print{header,.no-print{display:none!important}body{background:#fff;color:#000}.card,.kpi{border:1px solid #ccc;background:#fff}h2{color:#000}}
+  .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media print{
+    header,.no-print,.tabs,.filters{display:none!important}
+    body{background:#fff;color:#000}
+    .card,.kpi,.lender-card{border:1px solid #ccc;background:#fff;color:#000;break-inside:avoid}
+    .tab-pane{display:block!important}
+    h2,.lc-amount .hi{color:#000}
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <h1>RJ Sovereign Funding &amp; Underwriting Portal</h1>
-    <span class="badge badge-edge">CLOUDFLARE EDGE</span>
-    <span class="badge">ZERO-LEAK BROWSER PDF PARSER · 2026 FACT-CHECKED</span>
+    <div class="logo-mark">RJ</div>
+    <div>
+      <h1>RJ Sovereign Funding &amp; Underwriting Portal</h1>
+      <div class="sub-brand">49 Fact-Checked Lenders · 1,666 @creditplug Videos · 2026 SBA &amp; 11-State Disclosure Guard</div>
+    </div>
+    <span class="badge b-edge">CLOUDFLARE EDGE</span>
+    <span class="badge b-zero">ZERO-LEAK BROWSER PDF PARSER</span>
   </div>
   <div class="row-actions no-print">
-    <button class="btn btn-sec" onclick="loadSample()">Load Sample Client</button>
-    <button class="btn btn-sec" onclick="window.print()">Print / Save PDF</button>
+    <button class="btn btn-sec" onclick="loadSample()">Load Sample Demo</button>
+    <button class="btn btn-sec" onclick="exportJson()">Export JSON</button>
+    <button class="btn btn-sec" onclick="window.print()">Print / PDF</button>
     <button class="btn btn-gold" onclick="pushCrm()">Push Lead to RJ CRM</button>
   </div>
 </header>
 
 <main>
-  <section class="grid2 no-print">
-    <div class="card">
-      <h2>1. Drop Business Bank Statements (PDF / TXT / CSV)</h2>
-      <label class="drop" id="dropBank">
-        <input type="file" id="bankFiles" accept=".pdf,.txt,.csv" multiple />
-        <strong>Click or Drop 1–12 Bank Statement PDFs</strong><br/>
-        <span class="small">PDF text extracted 100% inside your browser (raw PDFs never uploaded). Detects Deposits, ADB, NSFs, MCA Debits, Gambling/Crypto &amp; Transfer Loops.</span>
-      </label>
-      <div id="bankParsed" class="small" style="margin-top:10px"></div>
+  <!-- Stepper -->
+  <nav class="stepper no-print" id="stepper">
+    <div class="step active" id="st1" onclick="document.getElementById('vaultCard').scrollIntoView()">
+      <span class="step-num">1</span><div><strong>Upload All Docs</strong><br/><span class="small">PDF, CSV, TXT</span></div>
     </div>
-    <div class="card">
-      <h2>2. Drop Credit Report (PDF / TXT)</h2>
-      <label class="drop" id="dropCredit">
-        <input type="file" id="creditFile" accept=".pdf,.txt" />
-        <strong>Click or Drop 3-Bureau Credit Report PDF</strong><br/>
-        <span class="small">PDF text extracted 100% inside your browser. Extracts EX/EQ/TU FICO, Utilization %, Collections, Charge-Offs, Late Marks &amp; Inquiries.</span>
-      </label>
-      <div id="creditParsed" class="small" style="margin-top:10px"></div>
+    <div class="step" id="st2" onclick="document.getElementById('profileDrawer').open=true;document.getElementById('profileDrawer').scrollIntoView()">
+      <span class="step-num">2</span><div><strong>Verify Data</strong><br/><span class="small">Auto-filled profile</span></div>
     </div>
+    <div class="step" id="st3" onclick="if(LAST_MATCH){switchTab('top10');document.getElementById('results').scrollIntoView()}">
+      <span class="step-num">3</span><div><strong>Top 10 Money</strong><br/><span class="small">Best-fit ranked</span></div>
+    </div>
+    <div class="step" id="st4" onclick="pushCrm()">
+      <span class="step-num">4</span><div><strong>Action &amp; CRM</strong><br/><span class="small">Save &amp; push deal</span></div>
+    </div>
+  </nav>
+
+  <!-- 1. Unified Smart Multi-Document Vault -->
+  <section class="card card-hero no-print" id="vaultCard">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <h2>Drop All Client Documents — Auto-Find Your Top 10 Strongest Funding Matches</h2>
+        <p class="sec-sub">Drop one file or twenty at once. Everything is classified and extracted in your browser (raw PDFs never leave your device), then immediately scored across 49 verified lenders.</p>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-sec" id="clearDocsBtn" style="display:none" onclick="clearDocs()">Clear Docs</button>
+        <button class="btn btn-gold btn-lg" onclick="runMatch(true)">Find Top 10 Money Matches →</button>
+      </div>
+    </div>
+
+    <label class="vault-drop" id="vaultDrop">
+      <input type="file" id="allFiles" accept=".pdf,.txt,.csv,.json" multiple />
+      <span class="vault-icon">📂</span>
+      <span class="vault-title">Click or Drag &amp; Drop ALL Client Reports &amp; Statements Here</span>
+      <div class="small" style="margin-top:4px">Supports multiple PDFs, TXT, or CSVs — auto-classifies &amp; runs underwriting instantly</div>
+      <div class="vault-types">
+        <span class="type-chip">🏦 Bank Statements (3–12 mo)</span>
+        <span class="type-chip">📊 3-Bureau Credit Report</span>
+        <span class="type-chip">🧾 Tax Returns / 1040 / 1120S / P&amp;L</span>
+        <span class="type-chip">🏛️ EIN CP-575 / Articles</span>
+        <span class="type-chip">💳 Gusto / ADP / Stripe / Shopify / Gig Payouts</span>
+      </div>
+    </label>
+
+    <div id="vaultStatus" class="small" style="margin-top:12px"></div>
+
+    <div class="readiness-bar-wrap" id="readinessWrap" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px">
+        <span><strong>Underwriting File Readiness:</strong> <span id="readinessPct">0%</span></span>
+        <span id="readinessBadges" class="row-actions"></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="readinessFill" style="width:0%"></div></div>
+      <div id="missingDocsNote" class="small" style="margin-top:8px"></div>
+    </div>
+
+    <div class="doc-list" id="docList"></div>
   </section>
 
+  <!-- 2. Collapsible Auto-Filled Profile -->
   <section class="card no-print">
-    <h2>3. Client Underwriting Profile (Auto-Filled &amp; Editable)</h2>
-    <div class="grid3">
-      <div><label>Client / Business Name</label><input id="client_name" value="Apex Logistics LLC" /></div>
-      <div><label>Client Email (for CRM)</label><input id="client_email" placeholder="owner@company.com" /></div>
-      <div><label>Entity Type</label>
-        <select id="entity_type">
-          <option value="llc">LLC</option><option value="s_corp">S-Corp</option><option value="c_corp">C-Corp</option>
-          <option value="partnership">Partnership</option><option value="sole_prop">Sole Proprietor</option>
-        </select>
-      </div>
-      <div><label>Experian FICO 8</label><input id="fico_ex" type="number" value="695" /></div>
-      <div><label>Equifax FICO 8</label><input id="fico_eq" type="number" value="688" /></div>
-      <div><label>TransUnion FICO 8</label><input id="fico_tu" type="number" value="702" /></div>
-      <div><label>Revolving Utilization (%)</label><input id="util" type="number" value="14" /></div>
-      <div><label>Total Revolving Limit ($)</label><input id="rev_limit" type="number" value="45000" /></div>
-      <div><label>New Personal Cards (24 mo — 5/24)</label><input id="new_24m" type="number" value="2" /></div>
-      <div><label>True Monthly Net Revenue ($)</label><input id="rev_mo" type="number" value="38000" /></div>
-      <div><label>Avg Daily Cash Balance ($)</label><input id="adb" type="number" value="29500" /></div>
-      <div><label>Time in Business (months)</label><input id="tib" type="number" value="24" /></div>
-      <div><label>Max NSFs / Month</label><input id="nsf" type="number" value="0" /></div>
-      <div><label>Max Negative Balance Days / Mo</label><input id="neg_days" type="number" value="0" /></div>
-      <div><label>Open MCA Positions / Daily Debit ($)</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-          <input id="mca_pos" type="number" value="0" placeholder="Pos" />
-          <input id="mca_daily" type="number" value="0" placeholder="$/day" />
+    <details class="profile-drawer" id="profileDrawer">
+      <summary>
+        <span>2. Client Underwriting Profile (Auto-Filled &amp; Editable) <span id="autoCountPill" class="pill info" style="margin-left:8px;display:none"></span></span>
+        <span class="small">Click to expand / edit numbers</span>
+      </summary>
+      <div class="grid3" style="margin-top:16px">
+        <div><label class="fld" id="lbl_client_name">Client / Business Name</label><input id="client_name" value="Apex Logistics LLC" /></div>
+        <div><label class="fld">Client Email (for CRM)</label><input id="client_email" placeholder="owner@company.com" /></div>
+        <div><label class="fld" id="lbl_entity_type">Entity Type</label>
+          <select id="entity_type">
+            <option value="llc">LLC</option><option value="s_corp">S-Corp</option><option value="c_corp">C-Corp</option>
+            <option value="partnership">Partnership</option><option value="sole_prop">Sole Proprietor</option>
+          </select>
+        </div>
+        <div><label class="fld" id="lbl_fico_ex">Experian FICO 8</label><input id="fico_ex" type="number" value="695" /></div>
+        <div><label class="fld" id="lbl_fico_eq">Equifax FICO 8</label><input id="fico_eq" type="number" value="688" /></div>
+        <div><label class="fld" id="lbl_fico_tu">TransUnion FICO 8</label><input id="fico_tu" type="number" value="702" /></div>
+        <div><label class="fld" id="lbl_util">Revolving Utilization (%)</label><input id="util" type="number" value="14" /></div>
+        <div><label class="fld">Total Revolving Limit ($)</label><input id="rev_limit" type="number" value="45000" /></div>
+        <div><label class="fld">New Personal Cards (24 mo — 5/24)</label><input id="new_24m" type="number" value="2" /></div>
+        <div><label class="fld" id="lbl_rev_mo">True Monthly Net Revenue ($)</label><input id="rev_mo" type="number" value="38000" /></div>
+        <div><label class="fld" id="lbl_adb">Avg Daily Cash Balance ($)</label><input id="adb" type="number" value="29500" /></div>
+        <div><label class="fld" id="lbl_tib">Time in Business (months)</label><input id="tib" type="number" value="24" /></div>
+        <div><label class="fld" id="lbl_nsf">Max NSFs / Month</label><input id="nsf" type="number" value="0" /></div>
+        <div><label class="fld">Max Negative Balance Days / Mo</label><input id="neg_days" type="number" value="0" /></div>
+        <div><label class="fld" id="lbl_mca_pos">Open MCA Positions / Daily Debit ($)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <input id="mca_pos" type="number" value="0" placeholder="Pos" />
+            <input id="mca_daily" type="number" value="0" placeholder="$/day" />
+          </div>
+        </div>
+        <div><label class="fld" id="lbl_state">Operating State (Disclosure Laws)</label><input id="state" value="CA" maxlength="2" /></div>
+        <div><label class="fld" id="lbl_naics">NAICS Code (SBA 13 CFR 120.110)</label><input id="naics" value="484110" /></div>
+        <div><label class="fld" id="lbl_platforms">Active Platforms (comma-sep)</label><input id="platforms" value="quickbooks_online,gusto,stripe" /></div>
+        <div><label class="fld">Credit Union Memberships</label><input id="cus" value="nfcu" /></div>
+        <div><label class="fld">Personal DTI (%)</label><input id="dti" type="number" value="28" /></div>
+        <div><label class="fld" id="lbl_noi_yr">Annual NOI / Monthly Debt ($)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <input id="noi_yr" type="number" value="85000" />
+            <input id="debt_mo" type="number" value="1400" />
+          </div>
         </div>
       </div>
-      <div><label>Operating State (Disclosure Laws)</label><input id="state" value="CA" maxlength="2" /></div>
-      <div><label>NAICS Code (SBA 13 CFR 120.110)</label><input id="naics" value="484110" /></div>
-      <div><label>Active Platforms (comma-sep)</label><input id="platforms" value="quickbooks_online,gusto,stripe" /></div>
-      <div><label>Credit Union Memberships</label><input id="cus" value="nfcu" /></div>
-      <div><label>Personal DTI (%)</label><input id="dti" type="number" value="28" /></div>
-      <div><label>Annual NOI / Monthly Debt ($)</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-          <input id="noi_yr" type="number" value="85000" />
-          <input id="debt_mo" type="number" value="1400" />
-        </div>
+      <div class="row-actions" style="margin-top:16px">
+        <button class="btn btn-gold" onclick="runMatch(true)">Re-Run 49-Lender Match</button>
+        <span id="crmStatus" class="small"></span>
       </div>
-    </div>
-    <div class="row-actions" style="margin-top:16px">
-      <button class="btn btn-gold" onclick="runMatch()">Run 49-Lender Underwriting Match</button>
-      <span id="crmStatus" class="small"></span>
-    </div>
+    </details>
   </section>
 
-  <section id="results" style="display:none">
+  <!-- 3. Results Workspace -->
+  <section id="results" style="display:none;gap:18px">
     <div class="kpis" id="kpiRow"></div>
-    <div class="grid2" style="margin-top:16px">
-      <div class="card"><h2>Compliance, Bank Forensics &amp; Alerts</h2><div id="alertsBox" class="alerts"></div></div>
-      <div class="card"><h2>Remediation Plan (Unlock Bigger/Cheaper Capital)</h2><ul id="remediationBox" style="margin:0;padding-left:18px;font-size:13px"></ul></div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h2>Recommended Bureau-Diversified Funding Sequence (Pre-Qualified)</h2>
-      <div style="overflow-x:auto"><table id="seqTable"></table></div>
-    </div>
-    <div class="grid2" style="margin-top:16px">
-      <div class="card"><h2>Conditional / Borderline Matches</h2><div style="overflow-x:auto"><table id="condTable"></table></div></div>
-      <div class="card"><h2>Disqualified &amp; Quarantined Defunct Lenders</h2><div id="disqBox" class="small"></div></div>
+
+    <div class="card">
+      <div class="tabs no-print">
+        <button class="tab active" id="tabBtn-top10" onclick="switchTab('top10')">🔥 Top 10 Money Matches</button>
+        <button class="tab" id="tabBtn-seq" onclick="switchTab('seq')">Full Funding Sequence</button>
+        <button class="tab" id="tabBtn-comp" onclick="switchTab('comp')">Compliance &amp; Action Plan</button>
+        <button class="tab" id="tabBtn-block" onclick="switchTab('block')">Conditional &amp; Blocked</button>
+      </div>
+
+      <!-- Tab 1: Top 10 Highest-Confidence Money -->
+      <div class="tab-pane" id="pane-top10">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+          <div>
+            <h2 style="margin:0;color:var(--gold)">Top 10 Highest-Confidence Funding Matches</h2>
+            <div class="small" id="top10Summary"></div>
+          </div>
+          <button class="btn btn-gold no-print" onclick="pushCrm()">Push Top 10 Deal to RJ CRM</button>
+        </div>
+        <div class="disclaimer">
+          <strong>Honest Underwriting Notice:</strong> Ranked by approval confidence using publicly verified 2026 lender guidelines, bureau rules, and your parsed documents. These are <strong>strongest-fit estimates — NOT guaranteed approvals or loan commitments</strong>.
+        </div>
+        <div class="top10-grid" id="top10Grid"></div>
+      </div>
+
+      <!-- Tab 2: Full Sequence -->
+      <div class="tab-pane" id="pane-seq" style="display:none">
+        <div class="filters no-print" id="seqFilters"></div>
+        <div style="overflow-x:auto"><table id="seqTable"></table></div>
+      </div>
+
+      <!-- Tab 3: Compliance & Fixes -->
+      <div class="tab-pane" id="pane-comp" style="display:none">
+        <div class="grid2">
+          <div>
+            <h2>Compliance, Bank Forensics &amp; Alerts</h2>
+            <div id="alertsBox" class="alerts"></div>
+          </div>
+          <div>
+            <h2>Remediation Plan (Unlock Bigger / Cheaper Capital)</h2>
+            <ul id="remediationBox" style="margin:0;padding-left:18px;font-size:13px;display:grid;gap:8px"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Conditional & Blocked -->
+      <div class="tab-pane" id="pane-block" style="display:none">
+        <div class="grid2">
+          <div>
+            <h2>Conditional / Borderline Matches</h2>
+            <div style="overflow-x:auto"><table id="condTable"></table></div>
+          </div>
+          <div>
+            <h2>Disqualified &amp; Quarantined Defunct Lenders</h2>
+            <div id="disqBox" class="small"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
+  <!-- 4. Live Brain Search -->
   <section class="card no-print">
     <h2>Live Funding Brain Search (1,666 @creditplug Videos + 2026 Fact-Checks)</h2>
     <div class="row-actions">
@@ -163,15 +419,44 @@ export const PORTAL_HTML = `<!doctype html>
 if (window.pdfjsLib) {
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
+
+let UPLOADED_FILES = []; // [{filename, text}]
+let LAST_DOCS = null;
 let LAST_MATCH = null;
+let SEQ_FILTER = 'all';
+
+const DOC_LABELS = {
+  bank_statement: { label: 'Bank Statement', icon: '🏦', cls: 'info' },
+  credit_report: { label: 'Credit Report', icon: '📊', cls: 'gold' },
+  tax_return_financials: { label: 'Tax / Financials', icon: '🧾', cls: 'ok' },
+  entity_ein_doc: { label: 'EIN / Entity', icon: '🏛️', cls: 'ok' },
+  payroll_merchant_report: { label: 'Payroll / Merchant', icon: '💳', cls: 'info' },
+  other: { label: 'Other Doc', icon: '📄', cls: 'warn' }
+};
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
-function fmt(n){return '$'+Number(n||0).toLocaleString();}
+function fmt(n){return '$'+Math.round(Number(n||0)).toLocaleString();}
+
+function setStep(active){
+  for(let i=1;i<=4;i++){
+    const el = document.getElementById('st'+i);
+    el.classList.remove('active','done');
+    if(i<active) el.classList.add('done');
+    else if(i===active) el.classList.add('active');
+  }
+}
+
+function switchTab(name){
+  ['top10','seq','comp','block'].forEach(k=>{
+    document.getElementById('pane-'+k).style.display = (k===name)?'block':'none';
+    document.getElementById('tabBtn-'+k).classList.toggle('active', k===name);
+  });
+}
 
 async function extractFileText(file){
   const lower = (file.name||'').toLowerCase();
   if(!lower.endsWith('.pdf')) return await file.text();
-  if(!window.pdfjsLib) throw new Error('PDF.js failed to load; upload TXT/CSV or check network.');
+  if(!window.pdfjsLib) throw new Error('PDF.js failed to load; try TXT/CSV or check connection.');
   const buf = await file.arrayBuffer();
   const pdf = await window.pdfjsLib.getDocument({data: buf}).promise;
   let out = '';
@@ -183,69 +468,148 @@ async function extractFileText(file){
   return out;
 }
 
-function bindDrop(labelId, inputId, handler){
-  const lbl = document.getElementById(labelId);
-  const inp = document.getElementById(inputId);
-  inp.addEventListener('change', e => handler(e.target.files));
-  lbl.addEventListener('dragover', e => { e.preventDefault(); lbl.classList.add('drag'); });
-  lbl.addEventListener('dragleave', () => lbl.classList.remove('drag'));
-  lbl.addEventListener('drop', e => {
-    e.preventDefault(); lbl.classList.remove('drag');
-    if(e.dataTransfer && e.dataTransfer.files.length) handler(e.dataTransfer.files);
-  });
+const dropEl = document.getElementById('vaultDrop');
+const inpEl = document.getElementById('allFiles');
+inpEl.addEventListener('change', e => handleFiles(e.target.files));
+dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('drag'); });
+dropEl.addEventListener('dragleave', () => dropEl.classList.remove('drag'));
+dropEl.addEventListener('drop', e => {
+  e.preventDefault(); dropEl.classList.remove('drag');
+  if(e.dataTransfer && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+
+async function handleFiles(fileList){
+  const files = Array.from(fileList || []);
+  if(!files.length) return;
+  const status = document.getElementById('vaultStatus');
+  status.innerHTML = '<span class="spinner"></span> Extracting '+files.length+' document(s) locally in your browser (zero-leak)...';
+  try{
+    for(const f of files){
+      const text = await extractFileText(f);
+      const idx = UPLOADED_FILES.findIndex(x=>x.filename===f.name);
+      if(idx>=0) UPLOADED_FILES[idx] = {filename:f.name, text};
+      else UPLOADED_FILES.push({filename:f.name, text});
+    }
+    inpEl.value = '';
+    await analyzeAndMatch();
+  }catch(err){
+    status.innerHTML = '<span class="pill bad">Error</span> '+esc(err.message||err);
+  }
 }
 
-bindDrop('dropBank', 'bankFiles', async files => {
-  if(!files.length) return;
-  const el = document.getElementById('bankParsed');
-  el.textContent = 'Extracting '+files.length+' statement(s) in browser...';
-  try{
-    const items = [];
-    for(const f of files){
-      items.push({ filename: f.name, text: await extractFileText(f) });
+function removeDoc(name){
+  UPLOADED_FILES = UPLOADED_FILES.filter(x=>x.filename!==name);
+  if(!UPLOADED_FILES.length){ clearDocs(); return; }
+  analyzeAndMatch();
+}
+
+function clearDocs(){
+  UPLOADED_FILES = [];
+  LAST_DOCS = null;
+  document.getElementById('docList').innerHTML = '';
+  document.getElementById('readinessWrap').style.display = 'none';
+  document.getElementById('clearDocsBtn').style.display = 'none';
+  document.getElementById('vaultStatus').textContent = '';
+  document.querySelectorAll('.auto-tag').forEach(x=>x.remove());
+  document.getElementById('autoCountPill').style.display = 'none';
+  setStep(1);
+}
+
+async function analyzeAndMatch(){
+  const status = document.getElementById('vaultStatus');
+  status.innerHTML = '<span class="spinner"></span> Classifying documents &amp; scoring 49 lenders...';
+  const r = await fetch('/api/analyze-docs', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({files: UPLOADED_FILES, base_profile: getProfile()})
+  });
+  const data = await r.json();
+  if(!r.ok){ status.innerHTML = '<span class="pill bad">Analyze error</span> '+esc(data.error||r.status); return; }
+  LAST_DOCS = data.docs;
+  LAST_MATCH = data.match;
+  applyExtractedToForm(data.docs);
+  renderDocsVault(data.docs);
+  renderMatch(data.match);
+  document.getElementById('clearDocsBtn').style.display = 'inline-flex';
+  status.innerHTML = '<span class="pill ok">READY</span> Analyzed <b>'+data.docs.total_files+'</b> document(s) · Auto-filled <b>'+data.docs.auto_filled_fields.length+'</b> field(s) · Found <b>'+data.match.top_10_money.length+'</b> highest-confidence matches!';
+  setStep(3);
+  switchTab('top10');
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+}
+
+function applyExtractedToForm(docs){
+  document.querySelectorAll('.auto-tag').forEach(x=>x.remove());
+  const ep = docs.extracted_profile || {};
+  const pc = ep.personal_credit || {};
+  const bz = ep.business || {};
+  const bs = ep.bank_statements || {};
+  const setVal = (id, val) => {
+    if(val===undefined || val===null || val==='') return;
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.value = val;
+    const lbl = document.getElementById('lbl_'+id);
+    if(lbl){
+      const tag = document.createElement('span');
+      tag.className = 'auto-tag';
+      tag.textContent = 'AUTO';
+      lbl.appendChild(tag);
     }
-    const r = await fetch('/api/parse-bank', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({files: items})});
-    const d = await r.json();
-    if(d.avg_daily_balance_usd) document.getElementById('adb').value = Math.round(d.avg_daily_balance_usd);
-    if(d.total_deposits_avg_usd) document.getElementById('rev_mo').value = Math.round(d.total_deposits_avg_usd);
-    if(d.nsf_max !== undefined) document.getElementById('nsf').value = d.nsf_max;
-    if(d.distinct_mcas && d.distinct_mcas.length) document.getElementById('mca_pos').value = d.distinct_mcas.length;
-    el.innerHTML =
-      'Parsed <b>'+d.files_parsed+'</b> file(s) · Avg Deposits: <b>'+fmt(d.total_deposits_avg_usd)+'</b> · ADB: <b>'+fmt(d.avg_daily_balance_usd)+'</b> · NSFs: <b>'+d.nsf_total+'</b> · MCA Hits: <b>'+d.mca_total+'</b> · Gambling: <b>'+(d.gambling_flag?'YES':'No')+'</b> · Transfer Loops: <b>'+(d.suspected_transfer_loops?'YES':'No')+'</b>';
-  }catch(err){
-    el.innerHTML = '<span class="pill bad">Parse error</span> '+esc(err.message||err);
+  };
+  setVal('client_name', ep.client_name);
+  setVal('entity_type', bz.entity_type);
+  setVal('state', bz.operating_state);
+  setVal('tib', bz.time_in_business_months);
+  setVal('naics', bz.naics_code);
+  if(bz.active_platforms && bz.active_platforms.length){
+    const cur = document.getElementById('platforms').value.split(',').map(x=>x.trim()).filter(Boolean);
+    const merged = Array.from(new Set([...cur, ...bz.active_platforms]));
+    setVal('platforms', merged.join(','));
   }
-});
+  setVal('fico_ex', pc.fico_8_ex);
+  setVal('fico_eq', pc.fico_8_eq);
+  setVal('fico_tu', pc.fico_8_tu);
+  setVal('util', pc.revolving_utilization_pct);
+  setVal('rev_mo', bs.avg_monthly_true_net_revenue_usd);
+  setVal('adb', bs.avg_daily_balance_usd);
+  setVal('nsf', bs.nsf_count_per_month_max);
+  setVal('mca_pos', bs.existing_mca_positions_count);
+  setVal('noi_yr', bs.annual_net_operating_income_usd);
 
-bindDrop('dropCredit', 'creditFile', async files => {
-  if(!files.length) return;
-  const el = document.getElementById('creditParsed');
-  el.textContent = 'Extracting credit report in browser...';
-  try{
-    const text = await extractFileText(files[0]);
-    const r = await fetch('/api/parse-credit', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filename: files[0].name, text})});
-    const d = await r.json();
-    if(d.fico_8_ex) document.getElementById('fico_ex').value = d.fico_8_ex;
-    if(d.fico_8_eq) document.getElementById('fico_eq').value = d.fico_8_eq;
-    if(d.fico_8_tu) document.getElementById('fico_tu').value = d.fico_8_tu;
-    if(d.revolving_utilization_pct !== null && d.revolving_utilization_pct !== undefined) document.getElementById('util').value = d.revolving_utilization_pct;
-    el.innerHTML =
-      'EX: <b>'+(d.fico_8_ex||'--')+'</b> · EQ: <b>'+(d.fico_8_eq||'--')+'</b> · TU: <b>'+(d.fico_8_tu||'--')+'</b> · Util: <b>'+(d.revolving_utilization_pct??'--')+'%</b> · Collections: <b>'+d.collections_mentions+'</b> · Charge-offs: <b>'+d.chargeoff_mentions+'</b> · Late mentions: <b>'+d.late_payment_mentions+'</b>';
-  }catch(err){
-    el.innerHTML = '<span class="pill bad">Parse error</span> '+esc(err.message||err);
+  const pill = document.getElementById('autoCountPill');
+  if(docs.auto_filled_fields.length){
+    pill.textContent = docs.auto_filled_fields.length + ' auto-filled';
+    pill.style.display = 'inline-block';
   }
-});
+}
 
-function loadSample(){
-  document.getElementById('client_name').value='Apex Logistics LLC';
-  document.getElementById('client_email').value='owner@apexlogistics.com';
-  document.getElementById('fico_ex').value=695; document.getElementById('fico_eq').value=688; document.getElementById('fico_tu').value=702;
-  document.getElementById('util').value=14; document.getElementById('rev_limit').value=45000; document.getElementById('new_24m').value=2;
-  document.getElementById('rev_mo').value=38000; document.getElementById('adb').value=29500; document.getElementById('tib').value=24;
-  document.getElementById('nsf').value=0; document.getElementById('neg_days').value=0; document.getElementById('mca_pos').value=0; document.getElementById('mca_daily').value=0;
-  document.getElementById('state').value='CA'; document.getElementById('naics').value='484110';
-  document.getElementById('platforms').value='quickbooks_online,gusto,stripe'; document.getElementById('cus').value='nfcu';
-  runMatch();
+function renderDocsVault(docs){
+  document.getElementById('readinessWrap').style.display = 'block';
+  document.getElementById('readinessPct').textContent = docs.doc_readiness_pct + '%';
+  document.getElementById('readinessFill').style.width = docs.doc_readiness_pct + '%';
+  const cl = docs.docs_checklist || {};
+  document.getElementById('readinessBadges').innerHTML = [
+    ['Bank', cl.bank_statement],
+    ['Credit', cl.credit_report],
+    ['Tax/P&L', cl.tax_return_financials],
+    ['EIN/Entity', cl.entity_ein_doc],
+    ['Payroll/Merch', cl.payroll_merchant_report],
+  ].map(([n,ok])=>'<span class="pill '+(ok?'ok':'warn')+'">'+(ok?'✓ ':'○ ')+n+'</span>').join('');
+  document.getElementById('missingDocsNote').innerHTML = docs.missing_docs.length
+    ? '<b>Boost approval confidence by adding:</b> ' + docs.missing_docs.map(esc).join(' · ')
+    : '<span style="color:#4ade80"><b>Complete underwriting file!</b> All core document layers detected.</span>';
+
+  document.getElementById('docList').innerHTML = docs.per_document.map(d=>{
+    const meta = DOC_LABELS[d.doc_type] || DOC_LABELS.other;
+    return '<div class="doc-item">'+
+      '<div class="doc-top">'+
+        '<span class="doc-name" title="'+esc(d.filename)+'">'+meta.icon+' '+esc(d.filename)+'</span>'+
+        '<button class="doc-rm" title="Remove" onclick="removeDoc(this.dataset.fn)" data-fn="'+esc(d.filename)+'">✕</button>'+
+      '</div>'+
+      '<div><span class="pill '+meta.cls+'">'+meta.label+'</span>'+(d.scanned_pdf_warning?' <span class="pill bad">Low Text</span>':'')+'</div>'+
+      '<div class="small">'+(d.highlights.length ? d.highlights.map(esc).join(' · ') : 'No key totals detected')+'</div>'+
+    '</div>';
+  }).join('');
 }
 
 function getProfile(){
@@ -277,48 +641,161 @@ function getProfile(){
       existing_mca_positions_count:+document.getElementById('mca_pos').value,
       daily_mca_debit_usd:+document.getElementById('mca_daily').value,
       annual_net_operating_income_usd:+document.getElementById('noi_yr').value,
-      monthly_existing_debt_service_usd:+document.getElementById('debt_mo').value
+      monthly_existing_debt_service_usd:+document.getElementById('debt_mo').value,
+      suspected_transfer_loops: Boolean(LAST_DOCS?.bank_summary?.suspected_transfer_loops),
+      gambling_or_crypto_red_flag: Boolean(LAST_DOCS?.bank_summary?.gambling_flag || LAST_DOCS?.bank_summary?.crypto_flag)
     }
   };
 }
 
-async function runMatch(){
+function loadSample(){
+  document.getElementById('client_name').value='Apex Logistics LLC';
+  document.getElementById('client_email').value='owner@apexlogistics.com';
+  document.getElementById('entity_type').value='llc';
+  document.getElementById('fico_ex').value=695; document.getElementById('fico_eq').value=688; document.getElementById('fico_tu').value=702;
+  document.getElementById('util').value=14; document.getElementById('rev_limit').value=45000; document.getElementById('new_24m').value=2;
+  document.getElementById('rev_mo').value=38000; document.getElementById('adb').value=29500; document.getElementById('tib').value=24;
+  document.getElementById('nsf').value=0; document.getElementById('neg_days').value=0; document.getElementById('mca_pos').value=0; document.getElementById('mca_daily').value=0;
+  document.getElementById('state').value='CA'; document.getElementById('naics').value='484110';
+  document.getElementById('platforms').value='quickbooks_online,gusto,stripe'; document.getElementById('cus').value='nfcu';
+  document.getElementById('dti').value=28; document.getElementById('noi_yr').value=85000; document.getElementById('debt_mo').value=1400;
+  runMatch(true);
+}
+
+async function runMatch(scroll=false){
   const r = await fetch('/api/match', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(getProfile())});
   const d = await r.json();
   LAST_MATCH = d;
-  document.getElementById('results').style.display='block';
+  renderMatch(d);
+  setStep(3);
+  if(scroll){
+    switchTab('top10');
+    document.getElementById('results').scrollIntoView({behavior:'smooth'});
+  }
+}
+
+function renderMatch(d){
+  document.getElementById('results').style.display='grid';
   const cm=d.computed_metrics, st=d.summary_totals;
+  const ready = LAST_DOCS ? LAST_DOCS.doc_readiness_pct + '%' : 'Manual';
   document.getElementById('kpiRow').innerHTML =
-    '<div class="kpi"><h3>Fundability Score</h3><div class="val" style="color:var(--gold)">'+cm.fundability_score_0_100+'/100</div></div>'+
-    '<div class="kpi"><h3>Non-MCA Capacity</h3><div class="val" style="color:var(--green)">'+fmt(st.est_non_mca_capacity_high_usd)+'</div><div class="small">Low: '+fmt(st.est_non_mca_capacity_low_usd)+'</div></div>'+
-    '<div class="kpi"><h3>Pre-Qualified</h3><div class="val">'+st.pre_qualified_count+'</div><div class="small">'+st.conditional_count+' conditional</div></div>'+
-    '<div class="kpi"><h3>Mid FICO / 5-24</h3><div class="val">'+cm.fico_mid+'</div><div class="small">'+cm.chase_5_24_count+'/24 personal cards</div></div>'+
-    '<div class="kpi"><h3>DSCR / MCA Holdback</h3><div class="val">'+cm.dscr+'x</div><div class="small">Holdback: '+cm.mca_daily_holdback_pct+'%</div></div>';
+    '<div class="kpi"><h3>Fundability Score</h3><div class="val" style="color:var(--gold)">'+cm.fundability_score_0_100+'/100</div><div class="sub">Mid FICO '+cm.fico_mid+' · 5/24: '+cm.chase_5_24_count+'/24</div></div>'+
+    '<div class="kpi"><h3>Top 10 Potential</h3><div class="val" style="color:#4ade80">'+fmt(st.top_10_est_high_usd)+'</div><div class="sub">Floor: '+fmt(st.top_10_est_low_usd)+'</div></div>'+
+    '<div class="kpi"><h3>Full Non-MCA Stack</h3><div class="val">'+fmt(st.est_non_mca_capacity_high_usd)+'</div><div class="sub">'+st.pre_qualified_count+' pre-qualified active</div></div>'+
+    '<div class="kpi"><h3>Cash-Flow Health</h3><div class="val">'+cm.dscr+'x</div><div class="sub">DSCR · MCA Holdback '+cm.mca_daily_holdback_pct+'%</div></div>'+
+    '<div class="kpi"><h3>Doc Readiness</h3><div class="val" style="color:var(--cyan)">'+ready+'</div><div class="sub">'+st.quarantined_defunct_skipped+' defunct blocked</div></div>';
+
+  // Top 10 cards
+  const top10 = d.top_10_money || [];
+  document.getElementById('top10Summary').textContent =
+    'Combined Top-'+top10.length+' Est. Range: '+fmt(st.top_10_est_low_usd)+' – '+fmt(st.top_10_est_high_usd)+' · Ranked by approval confidence, low friction & non-MCA priority';
+  document.getElementById('top10Grid').innerHTML = top10.map((x,i)=>{
+    const confCls = x.confidence_pct>=88 ? 'ok' : x.confidence_pct>=76 ? 'info' : 'warn';
+    const docsStr = (x.docs_required||[]).slice(0,3).join(' · ') || 'Standard EIN / ID / Bank link';
+    return '<div class="lender-card '+(i<3?'rank-top':'')+'">'+
+      '<div class="lc-head">'+
+        '<div style="display:flex;gap:10px;align-items:flex-start">'+
+          '<div class="lc-rank">#'+(i+1)+'</div>'+
+          '<div>'+
+            '<div class="lc-title">'+esc(x.name)+'</div>'+
+            '<div class="lc-cat">'+esc(x.category.replace(/_/g,' '))+' · Apply Tier '+x.sequence_tier+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="lc-amount"><div class="hi">'+fmt(x.est_approval_high_usd)+'</div><div class="lo">Low: '+fmt(x.est_approval_low_usd)+'</div></div>'+
+      '</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">'+
+        '<span class="pill '+confCls+'">'+x.confidence_pct+'% · '+esc(x.confidence_label)+'</span>'+
+        (x.pg_required?'<span class="pill warn">PG</span>':'<span class="pill ok">No-PG</span>')+
+        (x.hard_pull?'<span class="pill bad">Hard Pull</span>':'<span class="pill ok">Soft Pull</span>')+
+        '<span class="pill info">'+esc((x.bureau_pulled||[]).join(', '))+'</span>'+
+      '</div>'+
+      '<div class="bar-track" style="height:6px;margin-top:0"><div class="bar-fill bar-fill-gold" style="width:'+x.confidence_pct+'%"></div></div>'+
+      '<div class="lc-reasons">'+(x.why_matched||[]).map(r=>'<span class="reason-tag">✓ '+esc(r)+'</span>').join('')+'</div>'+
+      '<div class="small">'+esc(x.pricing)+'</div>'+
+      '<div class="lc-docs"><b>Docs needed:</b> '+esc(docsStr)+'</div>'+
+    '</div>';
+  }).join('');
+
+  renderSeqFilters();
+  renderSeqTable();
+
   const alerts=[];
   const naics=cm.naics_check;
   alerts.push('<div class="alert '+(naics.sba_eligible?(naics.high_risk?'amber':'green'):'red')+'"><b>NAICS '+esc(naics.code)+':</b> '+esc(naics.flag)+'</div>');
   const law=cm.state_disclosure_law;
   alerts.push('<div class="alert '+(law.apr_required_on_mca?'amber':'green')+'"><b>State Disclosure ('+esc(law.state||'N/A')+'):</b> '+(law.apr_required_on_mca?'⚠️ MANDATORY ESTIMATED APR disclosure on MCAs/sales-based financing! ':'')+esc(law.notes||'')+'</div>');
   alerts.push('<div class="alert green"><b>SBA 2026 Rule Check:</b> Mandatory FICO SBSS sunset Mar 1, 2026. SOP 50 10 8.1 active Oct 1, 2026.</div>');
+  if(LAST_DOCS?.bank_summary){
+    const bs=LAST_DOCS.bank_summary;
+    alerts.push('<div class="alert '+(bs.nsf_max>0||bs.gambling_flag||bs.suspected_transfer_loops?'amber':'green')+'"><b>Bank Statement Forensics:</b> '+bs.files_parsed+' file(s) · NSFs '+bs.nsf_total+' · MCA Hits '+bs.mca_total+' · Gambling: '+(bs.gambling_flag?'YES':'No')+' · Crypto: '+(bs.crypto_flag?'YES':'No')+' · Transfer Loops: '+(bs.suspected_transfer_loops?'YES':'No')+'</div>');
+  }
   alerts.push('<div class="alert green"><b>Quarantined Defunct Guard:</b> Auto-blocked '+st.quarantined_defunct_skipped+' defunct lenders (Sable, BlockFi, SeedFi, TomoCredit, Summa, LightStream).</div>');
   document.getElementById('alertsBox').innerHTML = alerts.join('');
-  document.getElementById('remediationBox').innerHTML = (d.remediation_plan.length?d.remediation_plan:['Clean profile — ready to execute Tier 1 -> Tier 2 sequence immediately!']).map(x=>'<li>'+esc(x)+'</li>').join('');
-  document.getElementById('seqTable').innerHTML = '<thead><tr><th>#</th><th>Tier</th><th>Lender / Product</th><th>PG / Pull</th><th>Bureau</th><th>Est. Range</th><th>Pricing / Notes</th></tr></thead><tbody>'+
-    d.recommended_sequence.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><span class="pill info">T'+x.sequence_tier+'</span></td><td><b>'+esc(x.name)+'</b><br/><span class="small">'+esc(x.category)+'</span></td><td>'+(x.pg_required?'<span class="pill warn">PG</span>':'<span class="pill ok">No-PG</span>')+' '+(x.hard_pull?'<span class="pill bad">HP</span>':'<span class="pill ok">Soft</span>')+'</td><td>'+esc((x.bureau_pulled||[]).join(', '))+'</td><td><b>'+fmt(x.est_approval_low_usd)+' – '+fmt(x.est_approval_high_usd)+'</b></td><td class="small">'+esc(x.pricing)+'</td></tr>').join('')+'</tbody>';
-  document.getElementById('condTable').innerHTML = '<thead><tr><th>Lender</th><th>Warning</th></tr></thead><tbody>'+
-    (d.conditional_matches.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td class="small">'+esc(x.warnings.join('; '))+'</td></tr>').join('')||'<tr><td colspan="2" class="small">None</td></tr>')+'</tbody>';
+
+  const rem = [...(d.remediation_plan||[])];
+  if(LAST_DOCS?.missing_docs?.length){
+    LAST_DOCS.missing_docs.forEach(m=>rem.push('Upload missing doc: '+m));
+  }
+  document.getElementById('remediationBox').innerHTML = (rem.length?rem:['Clean profile — ready to execute Top 10 funding sequence immediately!']).map(x=>'<li>'+esc(x)+'</li>').join('');
+
+  document.getElementById('condTable').innerHTML = '<thead><tr><th>Lender</th><th>Conf.</th><th>Warning / Gap</th></tr></thead><tbody>'+
+    (d.conditional_matches.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td><span class="pill warn">'+x.confidence_pct+'%</span></td><td class="small">'+esc(x.warnings.join('; '))+'</td></tr>').join('')||'<tr><td colspan="3" class="small">None</td></tr>')+'</tbody>';
   document.getElementById('disqBox').innerHTML =
-    '<b>Disqualified ('+d.disqualified.length+'):</b><ul>'+d.disqualified.slice(0,10).map(x=>'<li><b>'+esc(x.name)+'</b>: '+esc(x.hard_fails.join('; '))+'</li>').join('')+'</ul>'+
+    '<b>Disqualified ('+d.disqualified.length+'):</b><ul>'+d.disqualified.slice(0,12).map(x=>'<li><b>'+esc(x.name)+'</b>: '+esc(x.hard_fails.join('; '))+'</li>').join('')+'</ul>'+
     '<b>Quarantined Defunct ('+d.quarantined_defunct_lenders.length+'):</b> '+d.quarantined_defunct_lenders.map(x=>esc(x.name)).join(', ');
 }
 
+function renderSeqFilters(){
+  const items = [
+    ['all','All Pre-Qual'],
+    ['no_pg','No-PG Only'],
+    ['soft','Soft Pull'],
+    ['no_pg_corporate_card','Corp Cards'],
+    ['business_credit_card','Biz Credit Cards'],
+    ['business_loc','Lines of Credit'],
+    ['credit_union','Credit Unions'],
+    ['sba_government','SBA / CDFI'],
+    ['embedded_platform_capital','Platform / Payroll'],
+    ['mca_gig_advance','Gig / MCA (Last)']
+  ];
+  document.getElementById('seqFilters').innerHTML = items.map(([k,lbl])=>
+    '<button class="fchip '+(SEQ_FILTER===k?'active':'')+'" onclick="SEQ_FILTER=\\''+k+'\\';renderSeqFilters();renderSeqTable()">'+lbl+'</button>'
+  ).join('');
+}
+
+function renderSeqTable(){
+  if(!LAST_MATCH) return;
+  let rows = LAST_MATCH.recommended_sequence || [];
+  if(SEQ_FILTER==='no_pg') rows = rows.filter(x=>!x.pg_required);
+  else if(SEQ_FILTER==='soft') rows = rows.filter(x=>!x.hard_pull);
+  else if(SEQ_FILTER!=='all') rows = rows.filter(x=>x.category===SEQ_FILTER);
+
+  document.getElementById('seqTable').innerHTML = '<thead><tr><th>#</th><th>Conf.</th><th>Tier</th><th>Lender / Product</th><th>PG / Pull</th><th>Bureau</th><th>Est. Range</th><th>Pricing / Notes</th></tr></thead><tbody>'+
+    (rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><span class="pill '+(x.confidence_pct>=88?'ok':x.confidence_pct>=76?'info':'warn')+'">'+x.confidence_pct+'%</span></td><td><span class="pill info">T'+x.sequence_tier+'</span></td><td><b>'+esc(x.name)+'</b><br/><span class="small">'+esc(x.category.replace(/_/g,' '))+'</span></td><td>'+(x.pg_required?'<span class="pill warn">PG</span>':'<span class="pill ok">No-PG</span>')+' '+(x.hard_pull?'<span class="pill bad">HP</span>':'<span class="pill ok">Soft</span>')+'</td><td>'+esc((x.bureau_pulled||[]).join(', '))+'</td><td><b>'+fmt(x.est_approval_low_usd)+' – '+fmt(x.est_approval_high_usd)+'</b></td><td class="small">'+esc(x.pricing)+'</td></tr>').join('') || '<tr><td colspan="8" class="small">No matches in this filter.</td></tr>')+'</tbody>';
+}
+
+function exportJson(){
+  if(!LAST_MATCH){ alert('Upload documents or load the sample demo first.'); return; }
+  const blob = new Blob([JSON.stringify({docs:LAST_DOCS, match:LAST_MATCH}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (LAST_MATCH.client_name||'client').replace(/[^a-z0-9]+/gi,'_').toLowerCase()+'_funding_plan.json';
+  a.click();
+}
+
 async function pushCrm(){
-  if(!LAST_MATCH){ alert('Run an underwriting match first!'); return; }
+  if(!LAST_MATCH){ alert('Upload documents or run a match first!'); return; }
   const st = document.getElementById('crmStatus');
   st.textContent = 'Pushing to RJ Sovereign CRM...';
+  document.getElementById('profileDrawer').open = true;
   const r = await fetch('/api/push-crm', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({match_result:LAST_MATCH, email:document.getElementById('client_email').value})});
   const d = await r.json();
-  st.innerHTML = d.delivered ? '<span class="pill ok">LIVE PUSHED TO RJ CRM</span> ('+esc(d.activityId||'accepted')+')' : '<span class="pill bad">CRM PUSH FAILED</span> '+esc(d.error||r.status);
+  if(d.delivered){
+    setStep(4);
+    st.innerHTML = '<span class="pill ok">LIVE PUSHED TO RJ CRM</span> ('+esc(d.activityId||'accepted')+')';
+  } else {
+    st.innerHTML = '<span class="pill bad">CRM PUSH FAILED</span> '+esc(d.error||r.status);
+  }
 }
 
 async function askBrain(){

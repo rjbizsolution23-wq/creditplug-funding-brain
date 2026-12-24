@@ -342,6 +342,380 @@ export interface MatchRow {
   notes: string;
   hard_fails: string[];
   warnings: string[];
+  confidence_pct: number;
+  confidence_label: string;
+  why_matched: string[];
+}
+
+export type DocType =
+  | "bank_statement"
+  | "credit_report"
+  | "tax_return_financials"
+  | "entity_ein_doc"
+  | "payroll_merchant_report"
+  | "other";
+
+export interface AnalyzedDocSummary {
+  filename: string;
+  doc_type: DocType;
+  char_count: number;
+  scanned_pdf_warning: boolean;
+  highlights: string[];
+  detected_platforms: string[];
+  metrics: Record<string, unknown>;
+}
+
+const PLATFORM_PATTERNS: Array<[string, RegExp]> = [
+  ["quickbooks_online", /\b(quickbooks|intuit\s*qb|qbo\b)/i],
+  ["gusto", /\bgusto\b/i],
+  ["adp", /\b(adp\s*payroll|adp\s*tx|adp\s*run|adp\s*total)\b/i],
+  ["stripe", /\bstripe\b/i],
+  ["square", /\b(square\s*inc|sq\s*\*|square\s*capital|squareup)\b/i],
+  ["shopify", /\bshopify\b/i],
+  ["amazon", /\b(amazon\s*mktp|amzn\s*seller|amazon\s*services|amazon\s*payments)\b/i],
+  ["doordash", /\bdoordash\b/i],
+  ["uber", /\b(uber\s*b\.?v|uber\s*trip|uber\s*eats|rasier)\b/i],
+  ["lyft", /\blyft\b/i],
+];
+
+const US_STATES = new Set([
+  "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD",
+  "MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC",
+  "SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC",
+]);
+
+function detectPlatformsFromText(rawText: string): string[] {
+  const found: string[] = [];
+  for (const [key, rx] of PLATFORM_PATTERNS) {
+    if (rx.test(rawText)) found.push(key);
+  }
+  return found;
+}
+
+export function classifyDocument(filename: string, rawText: string): DocType {
+  const name = filename.toLowerCase();
+  const sample = rawText.slice(0, 6000).toLowerCase();
+
+  const bankHits =
+    (/\b(bank|statement|stmt|checking|chase|bofa|wells|navy\s*fed|mercury|relay|bluevine)\b/.test(name) ? 2 : 0) +
+    (/\b(beginning balance|ending balance|average daily balance|total deposits|deposits and other credits|withdrawals and debits)\b/.test(sample) ? 3 : 0);
+
+  const creditHits =
+    (/\b(credit|fico|experian|equifax|transunion|tri[- ]?merge|myfico|smartcredit|identityiq)\b/.test(name) ? 3 : 0) +
+    (/\b(experian|equifax|transunion|fico|revolving utilization|hard inquiries|tradelines|charge[- ]?off|collection account)\b/.test(sample) ? 3 : 0);
+
+  const taxHits =
+    (/\b(1040|1120|1065|schedule\s*c|tax|p&l|profit|loss|balance\s*sheet|financials|k-?1)\b/.test(name) ? 3 : 0) +
+    (/\b(form 1040|form 1120|1120-?s|form 1065|schedule c|gross receipts or sales|ordinary business income|total income|net operating income|profit and loss)\b/.test(sample) ? 3 : 0);
+
+  const entityHits =
+    (/\b(ein|cp[- ]?575|147c|articles|formation|operating\s*agreement|llc|corp|secretary\s*of\s*state|sos)\b/.test(name) ? 3 : 0) +
+    (/\b(cp\s*575|employer identification number|articles of organization|certificate of formation|registered agent|secretary of state)\b/.test(sample) ? 3 : 0);
+
+  const payHits =
+    (/\b(gusto|adp|stripe|square|shopify|uber|doordash|lyft|payroll|1099|payout|settlement)\b/.test(name) ? 3 : 0) +
+    (/\b(pay period|net pay|gross pay|payout summary|gross volume|seller payout|1099-nec|1099-k|trip earnings)\b/.test(sample) ? 3 : 0);
+
+  const scores: Array<[DocType, number]> = [
+    ["bank_statement", bankHits],
+    ["credit_report", creditHits],
+    ["tax_return_financials", taxHits],
+    ["entity_ein_doc", entityHits],
+    ["payroll_merchant_report", payHits],
+  ];
+  scores.sort((a, b) => b[1] - a[1]);
+  return scores[0][1] >= 2 ? scores[0][0] : "other";
+}
+
+function parseTaxOrFinancialText(rawText: string) {
+  const grossAnnual =
+    extractAmount(rawText, "gross receipts or sales|total revenue|total gross sales|gross income|annual revenue") ||
+    extractAmount(rawText, "total sales|gross sales");
+  const netIncome =
+    extractAmount(rawText, "ordinary business income|net profit|net operating income|net income|taxable income") ||
+    extractAmount(rawText, "total net income");
+  const hasEin = /\b\d{2}-\d{7}\b/.test(rawText);
+  let entityHint: string | null = null;
+  if (/\b1120-?s\b/i.test(rawText)) entityHint = "s_corp";
+  else if (/\b1120\b/i.test(rawText)) entityHint = "c_corp";
+  else if (/\b1065\b/i.test(rawText)) entityHint = "partnership";
+  else if (/\bschedule\s*c\b/i.test(rawText)) entityHint = "sole_prop";
+
+  const naicsMatch = /\bnaics(?:\s*code)?[^\d]{0,12}(\d{4,6})\b/i.exec(rawText);
+  return {
+    gross_annual_revenue_usd: grossAnnual,
+    est_monthly_revenue_usd: grossAnnual ? Math.round((grossAnnual / 12) * 100) / 100 : null,
+    annual_net_income_usd: netIncome,
+    ein_detected: hasEin,
+    entity_hint: entityHint,
+    naics_code: naicsMatch ? naicsMatch[1] : null,
+  };
+}
+
+function parseEntityDocText(rawText: string) {
+  const hasEin = /\b\d{2}-\d{7}\b/.test(rawText);
+  const einMatch = /\b(\d{2}-\d{7})\b/.exec(rawText);
+  let entityHint: string | null = null;
+  if (/\b(limited liability company|\bllc\b|l\.l\.c\.)/i.test(rawText)) entityHint = "llc";
+  else if (/\b(s[- ]corp|subchapter s)/i.test(rawText)) entityHint = "s_corp";
+  else if (/\b(corporation|\binc\.?\b|\bcorp\.?\b)/i.test(rawText)) entityHint = "c_corp";
+  else if (/\bpartnership\b/i.test(rawText)) entityHint = "partnership";
+
+  let stateHint: string | null = null;
+  const stateRx = /\b(?:state of|filed in|organized in|formed in)\s+(?:the\s+)?([A-Z]{2})\b/;
+  const sm = stateRx.exec(rawText);
+  if (sm && US_STATES.has(sm[1])) stateHint = sm[1];
+  if (!stateHint) {
+    const cityState = /,\s*([A-Z]{2})\s+\d{5}\b/.exec(rawText);
+    if (cityState && US_STATES.has(cityState[1])) stateHint = cityState[1];
+  }
+
+  let tibMonths: number | null = null;
+  const yrMatch = /\b(20[0-2]\d)\b/g;
+  const years: number[] = [];
+  let ym: RegExpExecArray | null;
+  while ((ym = yrMatch.exec(rawText)) !== null) {
+    const y = parseInt(ym[1], 10);
+    if (y >= 1995 && y <= 2026) years.push(y);
+  }
+  if (years.length) {
+    const earliest = Math.min(...years);
+    const est = Math.max(0, (2026 - earliest) * 12);
+    if (est <= 360) tibMonths = est;
+  }
+
+  // Try extracting business name line if obvious
+  let bizName: string | null = null;
+  const nameRx = /^([A-Z][A-Za-z0-9&'.,\- ]{2,45}\b(?:LLC|L\.L\.C\.|INC\.?|CORP\.?|LTD\.?|LP|LLP))\s*$/m;
+  const nm = nameRx.exec(rawText);
+  if (nm) bizName = nm[1].trim();
+
+  return {
+    ein_detected: hasEin,
+    ein_masked: einMatch ? `${einMatch[1].slice(0, 2)}-XXXXX${einMatch[1].slice(-2)}` : null,
+    entity_hint: entityHint,
+    state_hint: stateHint,
+    est_tib_months: tibMonths,
+    business_name_hint: bizName,
+  };
+}
+
+export function analyzeAllDocuments(files: Array<{ filename: string; text: string }>) {
+  const summaries: AnalyzedDocSummary[] = [];
+  const bankParsedList: ParsedBankStatement[] = [];
+  const platforms = new Set<string>();
+  const autoFilledFields: string[] = [];
+
+  const mergedCredit: Record<string, number | boolean | null> = {
+    fico_8_ex: null,
+    fico_8_eq: null,
+    fico_8_tu: null,
+    revolving_utilization_pct: null,
+    collections_mentions: 0,
+    chargeoff_mentions: 0,
+    bankruptcy_mentioned: false,
+    late_payment_mentions: 0,
+    inquiries_detected: null,
+  };
+
+  let entityHint: string | null = null;
+  let stateHint: string | null = null;
+  let bizNameHint: string | null = null;
+  let naicsHint: string | null = null;
+  let einActive: boolean | null = null;
+  let tibMonthsHint: number | null = null;
+  let taxMonthlyRev: number | null = null;
+  let annualNoi: number | null = null;
+  let payrollGrossMonthly: number | null = null;
+
+  let hasBank = false;
+  let hasCredit = false;
+  let hasTax = false;
+  let hasEntity = false;
+  let hasPayroll = false;
+
+  for (const f of files) {
+    const filename = f.filename || "document.txt";
+    const text = String(f.text || "");
+    const docType = classifyDocument(filename, text);
+    const scannedWarn = text.trim().length < 40;
+    const detectedPlatforms = detectPlatformsFromText(text);
+    for (const p of detectedPlatforms) platforms.add(p);
+
+    const highlights: string[] = [];
+    let metrics: Record<string, unknown> = {};
+
+    if (docType === "bank_statement") {
+      hasBank = true;
+      const b = parseBankStatementText(text, filename);
+      bankParsedList.push(b);
+      metrics = b as unknown as Record<string, unknown>;
+      if (b.total_deposits_detected_usd) highlights.push(`Deposits $${Math.round(b.total_deposits_detected_usd).toLocaleString()}`);
+      if (b.avg_daily_balance_detected_usd) highlights.push(`ADB $${Math.round(b.avg_daily_balance_detected_usd).toLocaleString()}`);
+      if (b.nsf_overdraft_event_count > 0) highlights.push(`${b.nsf_overdraft_event_count} NSF hit(s)`);
+      if (b.distinct_mca_counterparties.length > 0) highlights.push(`MCA: ${b.distinct_mca_counterparties.join(", ")}`);
+      if (b.gambling_flag) highlights.push("Gambling flag");
+      if (b.crypto_flag) highlights.push("Crypto flag");
+      if (b.suspected_transfer_loops) highlights.push("Transfer loop risk");
+    } else if (docType === "credit_report") {
+      hasCredit = true;
+      const c = parseCreditReportText(text, filename);
+      metrics = c as unknown as Record<string, unknown>;
+      if (c.fico_8_ex) { mergedCredit.fico_8_ex = c.fico_8_ex; highlights.push(`EX ${c.fico_8_ex}`); }
+      if (c.fico_8_eq) { mergedCredit.fico_8_eq = c.fico_8_eq; highlights.push(`EQ ${c.fico_8_eq}`); }
+      if (c.fico_8_tu) { mergedCredit.fico_8_tu = c.fico_8_tu; highlights.push(`TU ${c.fico_8_tu}`); }
+      if (c.revolving_utilization_pct != null) {
+        mergedCredit.revolving_utilization_pct = c.revolving_utilization_pct;
+        highlights.push(`Util ${c.revolving_utilization_pct}%`);
+      }
+      mergedCredit.collections_mentions = Number(mergedCredit.collections_mentions || 0) + c.collections_mentions;
+      mergedCredit.chargeoff_mentions = Number(mergedCredit.chargeoff_mentions || 0) + c.chargeoff_mentions;
+      mergedCredit.late_payment_mentions = Number(mergedCredit.late_payment_mentions || 0) + c.late_payment_mentions;
+      mergedCredit.bankruptcy_mentioned = Boolean(mergedCredit.bankruptcy_mentioned) || c.bankruptcy_mentioned;
+      if (c.inquiries_detected != null) mergedCredit.inquiries_detected = c.inquiries_detected;
+      if (c.collections_mentions > 0) highlights.push(`${c.collections_mentions} collection(s)`);
+      if (c.bankruptcy_mentioned) highlights.push("BK mentioned");
+    } else if (docType === "tax_return_financials") {
+      hasTax = true;
+      const t = parseTaxOrFinancialText(text);
+      metrics = t;
+      if (t.gross_annual_revenue_usd) {
+        taxMonthlyRev = t.est_monthly_revenue_usd;
+        highlights.push(`Annual Gross $${Math.round(t.gross_annual_revenue_usd).toLocaleString()}`);
+      }
+      if (t.annual_net_income_usd) {
+        annualNoi = t.annual_net_income_usd;
+        highlights.push(`NOI $${Math.round(t.annual_net_income_usd).toLocaleString()}`);
+      }
+      if (t.entity_hint && !entityHint) entityHint = t.entity_hint;
+      if (t.naics_code && !naicsHint) { naicsHint = t.naics_code; highlights.push(`NAICS ${t.naics_code}`); }
+      if (t.ein_detected) einActive = true;
+    } else if (docType === "entity_ein_doc") {
+      hasEntity = true;
+      const e = parseEntityDocText(text);
+      metrics = e;
+      if (e.ein_detected) { einActive = true; highlights.push(`EIN ${e.ein_masked || "verified"}`); }
+      if (e.entity_hint && !entityHint) { entityHint = e.entity_hint; highlights.push(e.entity_hint.toUpperCase()); }
+      if (e.state_hint && !stateHint) { stateHint = e.state_hint; highlights.push(`State ${e.state_hint}`); }
+      if (e.est_tib_months && !tibMonthsHint) { tibMonthsHint = e.est_tib_months; highlights.push(`~${e.est_tib_months} mo TIB`); }
+      if (e.business_name_hint && !bizNameHint) bizNameHint = e.business_name_hint;
+    } else if (docType === "payroll_merchant_report") {
+      hasPayroll = true;
+      const vol = extractAmount(text, "gross volume|total payout|net pay|gross pay|total earnings|total sales");
+      metrics = { volume_detected_usd: vol, detected_platforms: detectedPlatforms };
+      if (vol) {
+        payrollGrossMonthly = vol;
+        highlights.push(`Volume $${Math.round(vol).toLocaleString()}`);
+      }
+      if (detectedPlatforms.length) highlights.push(`Platforms: ${detectedPlatforms.join(", ")}`);
+    } else {
+      // Fallback scan for any useful financial clues even in unclassified docs
+      const maybeRev = extractAmount(text, "total deposits|gross revenue|gross sales|total revenue");
+      if (maybeRev) highlights.push(`Amount $${Math.round(maybeRev).toLocaleString()}`);
+      if (detectedPlatforms.length) highlights.push(`Platforms: ${detectedPlatforms.join(", ")}`);
+      const maybeEin = /\b\d{2}-\d{7}\b/.test(text);
+      if (maybeEin) { einActive = true; highlights.push("EIN detected"); }
+    }
+
+    if (scannedWarn) {
+      highlights.unshift("Scanned/low-text PDF — upload text PDF or verify manually");
+    }
+
+    summaries.push({
+      filename,
+      doc_type: docType,
+      char_count: text.length,
+      scanned_pdf_warning: scannedWarn,
+      highlights,
+      detected_platforms: detectedPlatforms,
+      metrics,
+    });
+  }
+
+  const bankAgg = bankParsedList.length ? aggregateBankStatements(bankParsedList) : null;
+
+  const extractedProfile: ClientProfile = {
+    personal_credit: {},
+    business: {},
+    bank_statements: {},
+  };
+
+  if (bizNameHint) { extractedProfile.client_name = bizNameHint; autoFilledFields.push("client_name"); }
+  if (mergedCredit.fico_8_ex != null) { extractedProfile.personal_credit!.fico_8_ex = Number(mergedCredit.fico_8_ex); autoFilledFields.push("fico_ex"); }
+  if (mergedCredit.fico_8_eq != null) { extractedProfile.personal_credit!.fico_8_eq = Number(mergedCredit.fico_8_eq); autoFilledFields.push("fico_eq"); }
+  if (mergedCredit.fico_8_tu != null) { extractedProfile.personal_credit!.fico_8_tu = Number(mergedCredit.fico_8_tu); autoFilledFields.push("fico_tu"); }
+  if (mergedCredit.revolving_utilization_pct != null) {
+    extractedProfile.personal_credit!.revolving_utilization_pct = Number(mergedCredit.revolving_utilization_pct);
+    autoFilledFields.push("util");
+  }
+  if (entityHint) { extractedProfile.business!.entity_type = entityHint; autoFilledFields.push("entity_type"); }
+  if (stateHint) { extractedProfile.business!.operating_state = stateHint; autoFilledFields.push("state"); }
+  if (tibMonthsHint != null) { extractedProfile.business!.time_in_business_months = tibMonthsHint; autoFilledFields.push("tib"); }
+  if (naicsHint) { extractedProfile.business!.naics_code = naicsHint; autoFilledFields.push("naics"); }
+  if (einActive != null) { extractedProfile.business!.ein_active = einActive; }
+  if (platforms.size > 0) {
+    extractedProfile.business!.active_platforms = Array.from(platforms).sort();
+    autoFilledFields.push("platforms");
+  }
+
+  if (bankAgg?.total_deposits_avg_usd != null) {
+    extractedProfile.bank_statements!.avg_monthly_true_net_revenue_usd = Math.round(bankAgg.total_deposits_avg_usd);
+    autoFilledFields.push("rev_mo");
+  } else if (taxMonthlyRev != null) {
+    extractedProfile.bank_statements!.avg_monthly_true_net_revenue_usd = Math.round(taxMonthlyRev);
+    autoFilledFields.push("rev_mo");
+  } else if (payrollGrossMonthly != null) {
+    extractedProfile.bank_statements!.avg_monthly_true_net_revenue_usd = Math.round(payrollGrossMonthly);
+    autoFilledFields.push("rev_mo");
+  }
+  if (bankAgg?.avg_daily_balance_usd != null) {
+    extractedProfile.bank_statements!.avg_daily_balance_usd = Math.round(bankAgg.avg_daily_balance_usd);
+    autoFilledFields.push("adb");
+  }
+  if (bankAgg) {
+    extractedProfile.bank_statements!.nsf_count_per_month_max = bankAgg.nsf_max;
+    autoFilledFields.push("nsf");
+    if (bankAgg.distinct_mcas.length) {
+      extractedProfile.bank_statements!.existing_mca_positions_count = bankAgg.distinct_mcas.length;
+      autoFilledFields.push("mca_pos");
+    }
+    extractedProfile.bank_statements!.suspected_transfer_loops = bankAgg.suspected_transfer_loops;
+    extractedProfile.bank_statements!.gambling_or_crypto_red_flag = bankAgg.gambling_flag || bankAgg.crypto_flag;
+  }
+  if (annualNoi != null) {
+    extractedProfile.bank_statements!.annual_net_operating_income_usd = Math.round(annualNoi);
+    autoFilledFields.push("noi_yr");
+  }
+
+  const missingDocs: string[] = [];
+  if (!hasBank) missingDocs.push("3–6 mo Business Bank Statements (required for LOCs, corporate cards & cash-flow checks)");
+  if (!hasCredit) missingDocs.push("3-Bureau Credit Report (EX/EQ/TU FICO 8 + utilization unlocks prime card/CU matching)");
+  if (!hasTax) missingDocs.push("Most recent Tax Return or P&L (unlocks SBA 7(a)/504 & higher-limit term loans)");
+  if (!hasEntity) missingDocs.push("EIN CP-575 / Articles of Organization (confirms entity, state & TIB)");
+
+  const docReadinessPct = Math.min(
+    100,
+    (hasBank ? 35 : 0) + (hasCredit ? 35 : 0) + (hasTax ? 15 : 0) + (hasEntity ? 10 : 0) + (hasPayroll ? 5 : 0)
+  );
+
+  return {
+    total_files: files.length,
+    doc_readiness_pct: docReadinessPct,
+    docs_checklist: {
+      bank_statement: hasBank,
+      credit_report: hasCredit,
+      tax_return_financials: hasTax,
+      entity_ein_doc: hasEntity,
+      payroll_merchant_report: hasPayroll,
+    },
+    missing_docs: missingDocs,
+    bank_summary: bankAgg,
+    credit_summary: hasCredit ? mergedCredit : null,
+    detected_platforms: Array.from(platforms).sort(),
+    auto_filled_fields: Array.from(new Set(autoFilledFields)),
+    extracted_profile: extractedProfile,
+    per_document: summaries,
+  };
 }
 
 export function matchClient(profile: ClientProfile) {
@@ -574,6 +948,64 @@ export function matchClient(profile: ClientProfile) {
     }
 
     const [lowEst, highEst] = estimateApprovalAmount(lnd, revMo, cashBal, revLimit);
+
+    // Compute transparent confidence score (0-99) and exact "why this matches" reasons
+    const whyMatched: string[] = [];
+    let conf = 52;
+    if (!hardFails.length && !softWarns.length) conf += 22;
+    else if (!hardFails.length) conf += 6;
+    else conf = 12;
+
+    if (reqFico > 0 && checkFico >= reqFico) {
+      const cushion = checkFico - reqFico;
+      conf += Math.min(10, Math.floor(cushion / 12));
+      whyMatched.push(`FICO ${checkFico} (+${cushion} over ${reqFico} min)`);
+    } else if (reqFico === 0) {
+      conf += 5;
+      whyMatched.push("No minimum personal FICO required");
+    }
+    if (reqRev > 0 && revMo >= reqRev) {
+      const ratio = revMo / reqRev;
+      conf += ratio >= 2 ? 7 : 4;
+      whyMatched.push(`Rev $${revMo.toLocaleString()}/mo (${ratio.toFixed(1)}x min)`);
+    }
+    if (reqCash > 0 && cashBal >= reqCash) {
+      conf += cashBal >= reqCash * 1.5 ? 6 : 3;
+      whyMatched.push(`Cash $${cashBal.toLocaleString()} clears $${reqCash.toLocaleString()} min`);
+    }
+    if (!lnd.pg_required) { conf += 4; whyMatched.push("No Personal Guarantee (EIN/cash-flow)"); }
+    if (!lnd.hard_pull) { conf += 4; whyMatched.push("Soft pull / zero inquiry impact"); }
+    if (nsfMax === 0 && negDays === 0) { conf += 4; whyMatched.push("Clean bank history (0 NSFs / 0 neg days)"); }
+    if (lnd.requires_platform && platforms.has(lnd.requires_platform.toLowerCase())) {
+      conf += 4; whyMatched.push(`Verified ${lnd.requires_platform} data feed`);
+    }
+    if (lnd.requires_any_platform && lnd.requires_any_platform.some((p) => platforms.has(p.toLowerCase()))) {
+      conf += 3; whyMatched.push("Active platform sales/payroll feed");
+    }
+    if (lnd.requires_membership && cuMembers.has(lnd.requires_membership.toLowerCase())) {
+      conf += 4; whyMatched.push(`Active ${lnd.requires_membership.toUpperCase()} member`);
+    }
+    if (lnd.category === "mca_gig_advance") {
+      conf = Math.min(conf, 74); // Honest cap: high-cost last resort, never outranks prime capital
+      whyMatched.push("High-cost factor-rate option (use last)");
+    }
+    if (transferLoops) conf = Math.max(10, conf - 12);
+    if (gamblingFlag) conf = Math.max(10, conf - 8);
+    if (mcaHoldbackPct > 20) conf = Math.max(10, conf - 10);
+    if (hardFails.length) conf = Math.min(conf, 25);
+    else if (softWarns.length) conf = Math.min(conf, 76);
+    conf = Math.max(5, Math.min(97, conf));
+
+    const confLabel = hardFails.length
+      ? "DISQUALIFIED"
+      : conf >= 88
+        ? "STRONGEST FIT"
+        : conf >= 76
+          ? "HIGH CONFIDENCE"
+          : conf >= 62
+            ? "SOLID FIT"
+            : "CONDITIONAL";
+
     const row: MatchRow = {
       id: lnd.id,
       name: lnd.name,
@@ -590,6 +1022,9 @@ export function matchClient(profile: ClientProfile) {
       notes: lnd.notes || "",
       hard_fails: hardFails,
       warnings: softWarns,
+      confidence_pct: conf,
+      confidence_label: confLabel,
+      why_matched: whyMatched.slice(0, 4),
     };
 
     if (hardFails.length) disqualified.push(row);
@@ -612,10 +1047,23 @@ export function matchClient(profile: ClientProfile) {
   const totalEstLow = nonMca.reduce((acc, r) => acc + r.est_approval_low_usd, 0);
   const totalEstHigh = nonMca.reduce((acc, r) => acc + r.est_approval_high_usd, 0);
 
+  // Top 10 Highest-Confidence Money Matches (prefer non-MCA & high confidence first, fill with conditional if <10)
+  const rankTop = (r: MatchRow) => {
+    const nonMcaBoost = r.category === "mca_gig_advance" ? -15 : 0;
+    const tierBoost = r.sequence_tier === 1 ? 6 : r.sequence_tier === 2 ? 4 : r.sequence_tier === 3 ? 2 : 0;
+    return r.confidence_pct + nonMcaBoost + tierBoost;
+  };
+  const top10Pool = [...preQualified, ...(preQualified.length < 10 ? conditional : [])];
+  const top10Money = top10Pool
+    .sort((a, b) => rankTop(b) - rankTop(a) || b.est_approval_high_usd - a.est_approval_high_usd)
+    .slice(0, 10);
+  const top10Low = top10Money.reduce((acc, r) => acc + r.est_approval_low_usd, 0);
+  const top10High = top10Money.reduce((acc, r) => acc + r.est_approval_high_usd, 0);
+
   return {
     client_name: profile.client_name || "Unnamed Client",
     disclaimer:
-      "Underwriting estimate based on publicly verified 2026 criteria — NOT a loan commitment or financial/legal advice.",
+      "Underwriting confidence estimates based on publicly verified 2026 criteria — NOT guaranteed approvals, loan commitments, or financial/legal advice.",
     computed_metrics: {
       fundability_score_0_100: fundability,
       fico_best: bestFico,
@@ -644,7 +1092,10 @@ export function matchClient(profile: ClientProfile) {
       quarantined_defunct_skipped: quarantined.length,
       est_non_mca_capacity_low_usd: totalEstLow,
       est_non_mca_capacity_high_usd: totalEstHigh,
+      top_10_est_low_usd: top10Low,
+      top_10_est_high_usd: top10High,
     },
+    top_10_money: top10Money,
     recommended_sequence: sequence,
     conditional_matches: conditional,
     disqualified,
