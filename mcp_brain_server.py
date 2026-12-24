@@ -29,8 +29,14 @@ mcp = FastMCP("CreditPlug-FundingBrain")
 
 @mcp.tool()
 def funding_ask(query: str, limit: int = 6) -> str:
-    """Search 1,666 Credit Plug videos, fact-checks, 42+ lenders, and underwriting standards."""
+    """Search 1,666 Credit Plug videos, 174 curated sources (A1-D), fact-checks, 49 lenders, and wiki/ADRs."""
     return json.dumps(be.ask_brain(query, limit=limit), indent=2, ensure_ascii=False)
+
+
+@mcp.tool()
+def funding_context_pack(task: str, max_chars: int = 10000) -> str:
+    """Return a compact Smart-Zone (<3K tokens) Markdown context pack for any funding or underwriting task."""
+    return be.context_pack(task, max_chars=max_chars)
 
 
 @mcp.tool()

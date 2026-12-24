@@ -30,9 +30,15 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("build", help="Rebuild funding_brain.db SQLite FTS5 index")
     sub.add_parser("stats", help="Show corpus stats")
 
-    p_ask = sub.add_parser("ask", help="Query 1,666 videos, 42+ lenders, fact-checks & underwriting rules")
+    p_ask = sub.add_parser("ask", help="Query 1,666 videos, 174 sources, 49 lenders & wiki/ADRs")
     p_ask.add_argument("query")
     p_ask.add_argument("--limit", type=int, default=6)
+
+    p_cp = sub.add_parser("context-pack", help="Build a compact Smart-Zone (<3K tok) Markdown context pack")
+    p_cp.add_argument("task")
+    p_cp.add_argument("--max-chars", type=int, default=10000)
+
+    sub.add_parser("lint", help="Run deterministic repo, wiki-link, schema & quarantine linter (ADR-002)")
 
     p_match = sub.add_parser("match", help="Match a client JSON profile against all 42+ lenders & rules")
     p_match.add_argument("--profile", required=True, help="Path to client profile JSON")
@@ -57,6 +63,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "ask":
         print(json.dumps(be.ask_brain(args.query, limit=args.limit), indent=2, ensure_ascii=False))
         return 0
+    if args.cmd == "context-pack":
+        print(be.context_pack(args.task, max_chars=args.max_chars))
+        return 0
+    if args.cmd == "lint":
+        res = be.lint_brain()
+        print(json.dumps(res, indent=2))
+        return 0 if res["ok"] else 1
     if args.cmd == "match":
         profile = json.loads(Path(args.profile).read_text(encoding="utf-8"))
         print(json.dumps(ue.match_client(profile), indent=2, ensure_ascii=False))

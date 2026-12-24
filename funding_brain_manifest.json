@@ -2,14 +2,14 @@
   "name": "Credit Plug & RJ Credit Approval Intelligence Brain",
   "version": "2.0.0",
   "stats": {
-    "built_at": "2026-12-24T14:04:48.189555+00:00",
+    "built_at": "2026-12-24T14:09:05.607040+00:00",
     "videos": 1666,
     "deep_videos": 148,
     "extracted_links": 113,
     "lenders_total": 49,
     "lenders_active": 43,
     "lenders_defunct_quarantined": 6,
-    "knowledge_sections": 25,
+    "knowledge_sections": 33,
     "curated_sources": 174,
     "skills": 4
   }

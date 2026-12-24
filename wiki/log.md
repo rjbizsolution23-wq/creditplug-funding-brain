@@ -1,0 +1,10 @@
+# Funding Brain Chronological Log (`wiki/log.md`)
+
+> Append-only ledger of corpus builds, fact-checks, migrations, and production deployments.
+
+- **2026-12-23** — Extracted seed video `xM9yT8fdtxk` (*Cashera Instant*) + `@creditplug` full catalog (**1,666 videos**, **25.79M views**, **126** deep metadata, **113** links) + **47** public 2026 videos. Verified 2026 SBA SBSS sunset (Mar 1, 2026), SOP 50 10 8.1 (Oct 1, 2026), 11-state commercial financing disclosures, and 6 defunct lenders quarantined.
+- **2026-12-23** — Built `funding_brain/` core engine (`brain_engine.py`, `underwriting_engine.py`, `mcp_brain_server.py`, 4 `SKILL.md` skills), wired globally (`~/.agents`, `.gemini`, `.claude`, `.codex`, Cursor, `funding-brain` CLI), connected `rj_sovereign_crm` (`POST /api/funding/underwrite`), published `rjbizsolution23-wq/creditplug-funding-brain`.
+- **2026-12-23** — Deployed Cloudflare Edge Portal to `https://funding.rjbusinesssolutions.org` with zero-leak client-side `pdf.js` extraction, encrypted `WEBHOOK_SECRET` pushing live to `https://crm.rjbusinesssolutions.org/api/webhook/activity`.
+- **2026-12-24** — Shipped v2 UI/UX (Unified Smart Vault, `/api/analyze-docs`, Top 10 Confidence Spotlight) + v3 **5-Agent Sovereign Underwriting Council** on Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) + **D1** (`funding-brain-db`) + **R2** (`funding-brain-vault`) + **`env.AI.toMarkdown()` Edge OCR** + statement math reconciliation + **What-If Simulator** + **CA/NY/TX/FL APR Disclosure Calculator** + expiring **Magic-Link Client Intake** + Monday freshness cron (`0 13 * * 1`).
+- **2026-12-24** — Integrated **RJ Credit Approval Intelligence** (174 curated records: `A1`: 76, `A2`: 23, `B`: 7, `C`: 65, `D`: 3; 60-col DP schema; `0002_rj_intel.sql` D1 table `dp_observations`; live 174-Source Explorer UI).
+- **2026-12-24** — Refactored repository to **Karpathy LLM Wiki (`wiki/index.md` + `wiki/log.md`) + Matt Pocock Deep Modules (`docs/adr/001–005`, thin `AGENTS.md`, `context-pack`, deterministic integrity linter `tests/test_data_integrity.py`)**.

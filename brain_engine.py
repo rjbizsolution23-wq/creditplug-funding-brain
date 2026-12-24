@@ -26,15 +26,19 @@ DEFAULT_DB_PATH = BRAIN_DIR / "funding_brain.db"
 MANIFEST_PATH = BRAIN_DIR / "funding_brain_manifest.json"
 CORPUS_PATH = DATA_DIR / "corpus_compact.json"
 
+WIKI_DIR = BRAIN_DIR / "wiki"
+ADR_DIR = BRAIN_DIR / "docs" / "adr"
 DOC_FILES = [
-    ("glossary", BRAIN_DIR / "glossary.md"),
-    ("fact_check", BRAIN_DIR / "FACT_CHECK_AUDIT_LOG.md"),
-    ("dossier", BRAIN_DIR / "CREDIT_PLUG_MASTER_DOSSIER_2026.md"),
-    ("schema", BRAIN_DIR / "DATA_POINTS_AND_INPUT_SCHEMA.md"),
-    ("recent_2026", BRAIN_DIR / "RECENT_2026_CORPUS.md"),
-    ("rj_playbook", BRAIN_DIR / "RJ_CREDIT_APPROVAL_PLAYBOOK.md"),
-    ("rj_directory", BRAIN_DIR / "RJ_CREDIT_APPROVAL_KNOWLEDGE_DIRECTORY.md"),
-    ("rj_research_agent", BRAIN_DIR / "RJ_CREDIT_APPROVAL_RESEARCH_AGENT.md"),
+    ("glossary", WIKI_DIR / "glossary.md"),
+    ("fact_check", WIKI_DIR / "fact-check-audit.md"),
+    ("dossier", WIKI_DIR / "credit-plug-dossier.md"),
+    ("schema", WIKI_DIR / "data-points-schema.md"),
+    ("recent_2026", WIKI_DIR / "recent-2026-corpus.md"),
+    ("rj_playbook", WIKI_DIR / "approval-playbook.md"),
+    ("rj_directory", WIKI_DIR / "knowledge-directory.md"),
+    ("rj_research_agent", WIKI_DIR / "research-agent-spec.md"),
+    ("wiki_index", WIKI_DIR / "index.md"),
+    ("wiki_log", WIKI_DIR / "log.md"),
 ]
 SOURCE_REGISTRY_PATH = DATA_DIR / "rj_source_registry.json"
 
@@ -230,6 +234,22 @@ def build_brain(db_path: Optional[Path] = None) -> Dict[str, Any]:
                 )
                 stats["knowledge_sections"] += 1
 
+        # ADRs (docs/adr/*.md)
+        if ADR_DIR.exists():
+            for adr_path in sorted(ADR_DIR.glob("*.md")):
+                raw = adr_path.read_text(encoding="utf-8")
+                title = raw.splitlines()[0].lstrip("# ").strip() if raw.strip() else adr_path.stem
+                iid = f"adr:{adr_path.stem}"
+                conn.execute(
+                    "INSERT OR REPLACE INTO knowledge VALUES (?, ?, ?, ?, ?)",
+                    (iid, "adr", title, f"docs/adr/{adr_path.name}", raw),
+                )
+                conn.execute(
+                    "INSERT INTO knowledge_fts (item_id, kind, title, body) VALUES (?, ?, ?, ?)",
+                    (iid, "adr", title, raw),
+                )
+                stats["knowledge_sections"] += 1
+
         # Skills
         skills_dir = BRAIN_DIR / "skills"
         if skills_dir.exists():
@@ -371,3 +391,127 @@ def get_stats(db_path: Optional[Path] = None) -> Dict[str, Any]:
             "curated_sources": curated,
             "skills": conn.execute("SELECT COUNT(*) FROM skills").fetchone()[0],
         }
+
+
+def context_pack(task: str, max_chars: int = 10000, db_path: Optional[Path] = None) -> str:
+    """Return a tight Smart-Zone Markdown context pack (<~2.5K tokens) for any funding/underwriting task."""
+    res = ask_brain(task, limit=5, db_path=db_path)
+    lines = [
+        f"# Funding Brain Context Pack — {task}",
+        "> Guardrails: No defunct lenders (Sable, BlockFi, SeedFi, TomoCredit, Summa, LightStream). "
+        "Evidence hierarchy: A1 official written > A2/B/C/D. Separate bureau + score model. "
+        "SBA SBSS sunset Mar 1, 2026; SOP 50 10 8.1 Oct 1, 2026; CA/NY APR disclosure on MCAs.",
+        "",
+    ]
+    if res["recommended_skills"]:
+        lines.append("## Recommended Skill(s)")
+        for s in res["recommended_skills"]:
+            lines.append(f"- `{s['name']}` (`{s['file_path']}`): {s['description']}")
+        lines.append("")
+    if res["matching_lenders"]:
+        lines.append("## Matching Lenders")
+        for lnd in res["matching_lenders"]:
+            tag = "ACTIVE" if lnd.get("status") == "active" else f"QUARANTINED:{lnd.get('status')}"
+            lines.append(
+                f"- **{lnd['name']}** [{tag}] · min FICO {lnd.get('min_fico', 0)} · "
+                f"min rev ${lnd.get('min_monthly_revenue_usd', 0):,.0f}/mo · max ${lnd.get('max_amount_usd', 0):,.0f} · "
+                f"{'PG' if lnd.get('pg_required', True) else 'No-PG'}"
+            )
+        lines.append("")
+    if res["matching_sources"]:
+        lines.append("## Curated Sources (Evidence Tiers A1–D)")
+        for sr in res["matching_sources"]:
+            lines.append(f"- `[{sr['evidence_tier']}]` **{sr['name']}** ({sr['source_type']}) — {sr['url']} · {sr['focus']}")
+        lines.append("")
+    if res["fact_checks_and_knowledge"]:
+        lines.append("## Relevant Wiki / ADR Snippets")
+        for k in res["fact_checks_and_knowledge"][:4]:
+            snip = " ".join(str(k.get("snippet", "")).split())[:360]
+            lines.append(f"- **[{k['kind']}] {k['title']}** (`{k['source_path']}`): {snip}")
+        lines.append("")
+    if res["matching_videos"]:
+        lines.append("## Relevant @creditplug Videos")
+        for v in res["matching_videos"][:4]:
+            lines.append(f"- [{v['title']}]({v['url']})")
+    out = "\n".join(lines)
+    return out[:max_chars]
+
+
+def lint_brain(brain_dir: Optional[Path] = None) -> Dict[str, Any]:
+    """Deterministic repository, schema, wiki-link & compliance linter (ADR-002)."""
+    root = brain_dir or BRAIN_DIR
+    errors: List[str] = []
+    warnings: List[str] = []
+    checks = 0
+
+    # 1. AGENTS.md line budget (<60 lines, ADR-001)
+    checks += 1
+    agents_md = root / "AGENTS.md"
+    if not agents_md.exists():
+        errors.append("Missing AGENTS.md")
+    else:
+        nlines = len(agents_md.read_text(encoding="utf-8").splitlines())
+        if nlines > 60:
+            errors.append(f"AGENTS.md exceeds 60-line Smart-Zone limit ({nlines} lines)")
+
+    # 2. Lender matrix integrity + defunct quarantine
+    checks += 1
+    lenders = json.loads((root / "data" / "lender_matrix.json").read_text(encoding="utf-8"))["lenders"]
+    l_ids = [l["id"] for l in lenders]
+    if len(l_ids) != len(set(l_ids)):
+        errors.append("Duplicate lender IDs in data/lender_matrix.json")
+    defunct_banned = {"sable", "blockfi", "seedfi", "tomocredit", "summa", "lightstream"}
+    for lnd in lenders:
+        if lnd.get("status") == "active" and any(b in lnd.get("name", "").lower() for b in defunct_banned):
+            errors.append(f"Quarantined defunct brand marked active: {lnd['name']}")
+
+    # 3. 174-Source Registry integrity & A1 HTTPS rule
+    checks += 1
+    reg = json.loads((root / "data" / "rj_source_registry.json").read_text(encoding="utf-8"))
+    sources = reg.get("sources", [])
+    s_ids = [s.get("id") for s in sources]
+    if len(s_ids) != len(set(s_ids)):
+        errors.append("Duplicate source IDs in data/rj_source_registry.json")
+    valid_tiers = {"A1", "A2", "B", "C", "D"}
+    for s in sources:
+        t = s.get("evidence_tier")
+        if t not in valid_tiers:
+            errors.append(f"Invalid evidence_tier '{t}' on {s.get('id')}")
+        if t == "A1" and not str(s.get("url", "")).startswith("https://"):
+            errors.append(f"A1 source missing https:// URL: {s.get('id')}")
+
+    # 4. wiki/index.md broken link check
+    checks += 1
+    idx = root / "wiki" / "index.md"
+    if not idx.exists():
+        errors.append("Missing wiki/index.md")
+    else:
+        for link in re.findall(r"\]\(([^)]+)\)", idx.read_text(encoding="utf-8")):
+            if link.startswith(("http://", "https://", "#")):
+                continue
+            target = (idx.parent / link).resolve()
+            if not target.exists():
+                errors.append(f"Broken link in wiki/index.md: {link}")
+
+    # 5. SKILL.md frontmatter check
+    checks += 1
+    for sp in sorted((root / "skills").glob("*/SKILL.md")):
+        txt = sp.read_text(encoding="utf-8")
+        if not (txt.startswith("---") and "name:" in txt[:400] and "description:" in txt[:600]):
+            errors.append(f"Missing YAML frontmatter in {sp.relative_to(root)}")
+
+    # 6. No stray loose reference .md files in root
+    checks += 1
+    allowed_root_md = {"AGENTS.md", "README.md"}
+    for md in root.glob("*.md"):
+        if md.name not in allowed_root_md:
+            warnings.append(f"Loose root markdown file (consider moving to wiki/): {md.name}")
+
+    return {
+        "ok": len(errors) == 0,
+        "checks_run": checks,
+        "lenders_total": len(lenders),
+        "sources_total": len(sources),
+        "errors": errors,
+        "warnings": warnings,
+    }

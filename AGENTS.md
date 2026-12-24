@@ -1,26 +1,23 @@
 # Funding & Underwriting Agent Brain (`funding_brain/`)
 
-> **Design Rule:** Keep this root file ultra-minimal (Smart Zone `<150K` tokens). Load skills, lender rules, fact-checks, and video intelligence **on demand**.
+> **Smart-Zone Router (`<60` lines — ADR-001):** Read [`wiki/index.md`](wiki/index.md) or call `funding-brain context-pack "<task>"` instead of loading full docs.
 
-## Quick Routing Map
+## Routing Map
 
-| Need | Location / Command |
+| Need | Pointer |
 | :--- | :--- |
-| **Underwriting & Lending Glossary (45+ terms)** | [`glossary.md`](glossary.md) |
-| **Fact-Check Audit Log (SBA, Bureaus, Myths, Defunct Lenders)** | [`FACT_CHECK_AUDIT_LOG.md`](FACT_CHECK_AUDIT_LOG.md) |
-| **Complete Credit Plug Dossier (1,666 videos + `xM9yT8fdtxk`)** | [`CREDIT_PLUG_MASTER_DOSSIER_2026.md`](CREDIT_PLUG_MASTER_DOSSIER_2026.md) |
-| **All Required Data Points & JSON Input Schema** | [`DATA_POINTS_AND_INPUT_SCHEMA.md`](DATA_POINTS_AND_INPUT_SCHEMA.md) |
-| **Structured 42+ Lender Matrix** | [`data/lender_matrix.json`](data/lender_matrix.json) |
-| **NAICS, SBA, Bureau Velocity & State Disclosure Rules** | [`data/underwriting_rules.json`](data/underwriting_rules.json) |
-| **4 Executable Skills (`SKILL.md`)** | [`skills/`](skills/) |
-| **Match Client Credit + Bank Statements (CLI)** | `python funding_brain/brain_cli.py match --profile <client.json>` |
-| **Parse PDF Bank Statement / Credit Text** | `python funding_brain/brain_cli.py parse-bank <file.pdf|txt>` |
-| **Hybrid Brain Search (CLI)** | `python funding_brain/brain_cli.py ask "<query>"` |
-| **FastMCP Server (8 Tools)** | `python funding_brain/mcp_brain_server.py` |
+| **Master Wiki Catalog (start here)** | [`wiki/index.md`](wiki/index.md) · ledger: [`wiki/log.md`](wiki/log.md) |
+| **Architecture Decisions (5 ADRs)** | [`docs/adr/`](docs/adr/) |
+| **Structured Truth (`data/`)** | `lender_matrix.json` (49) · `underwriting_rules.json` · `rj_source_registry.json` (174, `A1`–`D`) · `corpus_compact.json` (1,666) |
+| **4 Executable Skills** | [`skills/`](skills/) (`underwrite-client-funding`, `bank-statement-forensics`, `credit-profile-optimizer`, `funding-sequence-architect`) |
+| **Live Cloudflare Edge Portal** | `https://funding.rjbusinesssolutions.org` ([`cloudflare/`](cloudflare/)) |
+| **Context Pack (Smart Zone `<3K` tok)** | `funding-brain context-pack "<task>"` (MCP: `funding_context_pack`) |
+| **Match / Parse / Ask / Lint (CLI)** | `funding-brain match --profile <json>` · `parse-bank <pdf>` · `ask "<q>"` · `lint` |
+| **FastMCP Server (9 Tools)** | `python funding_brain/mcp_brain_server.py` |
 
-## Non-Negotiable Compliance & Fact-Check Rules
-1. **Never recommend defunct/bankrupt lenders** (`Sable`, `BlockFi`, `SeedFi`, `TomoCredit`, `Summa Office Supplies`, `LightStream` standalone personal loans). Always verify `status == "active"`.
-2. **Never advise illegal credit practices** (CPNs = federal bank fraud/felony; hiding debt or fabricating income/documents = loan/bank fraud; fake §609/Metro-2 "guaranteed deletion" claims violate CROA/FTC).
-3. **Reflect 2026 SBA Rules:** Mandatory **FICO SBSS sunset March 1, 2026**; **SOP 50 10 8.1** effective October 1, 2026.
-4. **Apply State Commercial Financing Disclosures:** Flag CA & NY mandatory **estimated APR** disclosures on MCAs/sales-based financing, plus FL/GA/VA/UT/CT/KS/MO/TX/LA rules.
-5. **Treat MCAs honestly:** Label Merchant Cash Advances (`Cashera Instant`, `Bitty Advance`, `Credibly`, etc.) as **purchases of future receivables** with factor rates (often high effective APR) — never as low-cost loans.
+## Non-Negotiable Guardrails (ADR-002 / ADR-003 / ADR-004)
+1. **No defunct lenders:** Never recommend `Sable`, `BlockFi`, `SeedFi`, `TomoCredit`, `Summa Office Supplies`, or standalone `LightStream` (`status == "active"` only).
+2. **Evidence hierarchy:** Official written `A1` rules override `A2`/`B`/`C`/`D` videos & community DPs; unpublished rules = `UNKNOWN`. Never extrapolate approval odds from anecdotes.
+3. **Score separation & legal compliance:** Separate bureau + score model/version + as-of date. Enforce FCRA, ECOA/Reg B, TILA/Reg Z, CROA, FDCPA; reject CPNs, hiding debt, fake docs, and §609 myths.
+4. **2026 SBA & disclosure rules:** FICO SBSS sunset **Mar 1, 2026**; SOP 50 10 8.1 **Oct 1, 2026**; mandatory estimated APR disclosure on MCAs in **CA & NY** (11 disclosure states tracked).
+5. **MCAs honestly:** Label as purchases of future receivables with factor rates (often high effective APR), ranked strictly last.
