@@ -203,6 +203,19 @@ export const PORTAL_HTML = `<!doctype html>
   .small{font-size:11.5px;color:var(--muted)}
   .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .agent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+  .agent-card{background:linear-gradient(180deg,#141b2c,#0e131f);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+  .agent-card.ai-live{border-color:rgba(56,189,248,.45)}
+  .agent-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .agent-role{font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px}
+  .agent-card ul{margin:0;padding-left:16px;font-size:12px;color:#d6e0f0;display:grid;gap:5px}
+  .memo-box{background:#090d16;border:1px solid var(--border);border-radius:12px;padding:13px;font-size:12.5px;white-space:pre-wrap;color:#e5ecf7;max-height:260px;overflow:auto;line-height:1.5}
+  .chat-box{background:#090d16;border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:16px;display:grid;gap:10px}
+  .chat-log{max-height:280px;overflow:auto;display:grid;gap:8px;padding-right:4px}
+  .msg{padding:10px 12px;border-radius:11px;font-size:12.5px;white-space:pre-wrap;line-height:1.45}
+  .msg-user{background:rgba(240,207,135,.14);border:1px solid rgba(240,207,135,.32);justify-self:end;max-width:85%}
+  .msg-agent{background:#121928;border:1px solid var(--border);justify-self:start;max-width:95%}
+  .qprompts{display:flex;flex-wrap:wrap;gap:6px}
   @media print{
     header,.no-print,.tabs,.filters{display:none!important}
     body{background:#fff;color:#000}
@@ -348,6 +361,7 @@ export const PORTAL_HTML = `<!doctype html>
     <div class="card">
       <div class="tabs no-print">
         <button class="tab active" id="tabBtn-top10" onclick="switchTab('top10')">🔥 Top 10 Money Matches</button>
+        <button class="tab" id="tabBtn-agents" onclick="switchTab('agents')">🤖 AI Agent Council</button>
         <button class="tab" id="tabBtn-seq" onclick="switchTab('seq')">Full Funding Sequence</button>
         <button class="tab" id="tabBtn-comp" onclick="switchTab('comp')">Compliance &amp; Action Plan</button>
         <button class="tab" id="tabBtn-block" onclick="switchTab('block')">Conditional &amp; Blocked</button>
@@ -366,6 +380,52 @@ export const PORTAL_HTML = `<!doctype html>
           <strong>Honest Underwriting Notice:</strong> Ranked by approval confidence using publicly verified 2026 lender guidelines, bureau rules, and your parsed documents. These are <strong>strongest-fit estimates — NOT guaranteed approvals or loan commitments</strong>.
         </div>
         <div class="top10-grid" id="top10Grid"></div>
+      </div>
+
+      <!-- Tab 1b: 5-Agent Underwriting Council + Copilot -->
+      <div class="tab-pane" id="pane-agents" style="display:none">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+          <div>
+            <h2 style="margin:0;color:var(--cyan)">5-Agent Sovereign Underwriting Council</h2>
+            <div class="small" id="agentStatus">Forensics · Credit &amp; Velocity · Compliance · Sequence Architect · Deal Closer (Workers AI + Deterministic Guardrails)</div>
+          </div>
+          <div class="row-actions no-print">
+            <button class="btn btn-sec" onclick="copyText(LAST_COUNCIL?.executive_memo,'Memo copied!')">Copy Memo</button>
+            <button class="btn btn-sec" onclick="copyText(LAST_COUNCIL?.client_email_draft,'Client email copied!')">Copy Client Email</button>
+            <button class="btn btn-gold" onclick="runCouncil()">Run 5-Agent Council</button>
+          </div>
+        </div>
+        <div class="agent-grid" id="agentGrid"></div>
+        <div class="grid2">
+          <div>
+            <h3>Executive Funding Gameplan Memo</h3>
+            <div class="memo-box" id="execMemoBox">Run the 5-Agent Council or upload documents to generate your executive memo.</div>
+          </div>
+          <div>
+            <h3>Ready-to-Send Client Outreach Email</h3>
+            <div class="memo-box" id="clientEmailBox">Run the 5-Agent Council to draft a client-ready email summary.</div>
+          </div>
+        </div>
+        <div class="chat-box no-print">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <h2 style="margin:0;font-size:14.5px;color:var(--gold)">Ask Your Grounded Funding Copilot</h2>
+            <span class="pill info">LIVE CLIENT CONTEXT + 1,666 @CREDITPLUG VIDEOS</span>
+          </div>
+          <div class="qprompts">
+            <button class="fchip" onclick="sendCopilot('What should I apply for TODAY?')">What should I apply for TODAY?</button>
+            <button class="fchip" onclick="sendCopilot('How do I boost my credit score 40+ points legally?')">Boost credit score fast</button>
+            <button class="fchip" onclick="sendCopilot('Draft a client outreach email summarizing these matches')">Draft client email</button>
+            <button class="fchip" onclick="sendCopilot('Why were some lenders disqualified or blocked?')">Why were lenders blocked?</button>
+            <button class="fchip" onclick="sendCopilot('Check SBA 2026 SBSS sunset and CA/NY MCA disclosure rules')">2026 SBA &amp; CA/NY laws</button>
+          </div>
+          <div class="chat-log" id="chatLog">
+            <div class="msg msg-agent">👋 Ask anything about this client's uploaded documents, Top 10 funding matches, credit sequencing, or 2026 lender rules.</div>
+          </div>
+          <div class="row-actions">
+            <input id="chatInput" placeholder="Ask the underwriting copilot..." style="flex:1" onkeydown="if(event.key==='Enter')sendCopilot()" />
+            <button class="btn btn-gold" onclick="sendCopilot()">Send</button>
+          </div>
+        </div>
       </div>
 
       <!-- Tab 2: Full Sequence -->
@@ -423,6 +483,8 @@ if (window.pdfjsLib) {
 let UPLOADED_FILES = []; // [{filename, text}]
 let LAST_DOCS = null;
 let LAST_MATCH = null;
+let LAST_COUNCIL = null;
+let CHAT_HISTORY = [];
 let SEQ_FILTER = 'all';
 
 const DOC_LABELS = {
@@ -447,10 +509,81 @@ function setStep(active){
 }
 
 function switchTab(name){
-  ['top10','seq','comp','block'].forEach(k=>{
+  ['top10','agents','seq','comp','block'].forEach(k=>{
     document.getElementById('pane-'+k).style.display = (k===name)?'block':'none';
     document.getElementById('tabBtn-'+k).classList.toggle('active', k===name);
   });
+  if(name==='agents' && LAST_MATCH && !LAST_COUNCIL){
+    runCouncil();
+  }
+}
+
+function copyText(txt, msg){
+  if(!txt){ alert('Run the 5-Agent Council first.'); return; }
+  navigator.clipboard?.writeText(txt);
+  const st = document.getElementById('agentStatus');
+  if(st) st.innerHTML = '<span class="pill ok">COPIED</span> '+esc(msg||'Copied!');
+}
+
+async function runCouncil(){
+  if(!LAST_MATCH){ alert('Upload documents or load the sample demo first!'); return; }
+  const st = document.getElementById('agentStatus');
+  const grid = document.getElementById('agentGrid');
+  st.innerHTML = '<span class="spinner"></span> Running 5-Agent Underwriting Council on Cloudflare Edge...';
+  grid.innerHTML = '<div class="agent-card"><span class="small">Executing Forensics, Credit, Compliance, Sequence Architect &amp; Deal Closer agents...</span></div>';
+  try{
+    const r = await fetch('/api/agent/run', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({profile:getProfile(), docs:LAST_DOCS, match_result:LAST_MATCH})
+    });
+    const d = await r.json();
+    LAST_COUNCIL = d;
+    const engBadge = d.engine==='workers_ai'
+      ? '<span class="pill info">WORKERS AI · '+esc((d.model_used||'').split('/').pop())+'</span>'
+      : '<span class="pill ok">GROUNDED 2026 ENGINE</span>';
+    st.innerHTML = engBadge + ' Completed all 5 specialist agents for <b>'+esc(d.client_name)+'</b>';
+    grid.innerHTML = (d.agents||[]).map(a=>
+      '<div class="agent-card '+(a.engine==='workers_ai'?'ai-live':'')+'">'+
+        '<div class="agent-head"><span class="agent-role">'+a.icon+' '+esc(a.role)+'</span><span class="pill '+(a.engine==='workers_ai'?'info':'ok')+'">'+(a.engine==='workers_ai'?'AI':'RULE')+'</span></div>'+
+        '<div class="small">'+esc(a.summary)+'</div>'+
+        '<ul>'+(a.bullets||[]).map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul>'+
+      '</div>'
+    ).join('');
+    document.getElementById('execMemoBox').textContent = d.executive_memo || '';
+    document.getElementById('clientEmailBox').textContent = d.client_email_draft || '';
+  }catch(err){
+    st.innerHTML = '<span class="pill bad">Agent error</span> '+esc(err.message||err);
+  }
+}
+
+async function sendCopilot(preset){
+  const inp = document.getElementById('chatInput');
+  const q = (preset || inp.value || '').trim();
+  if(!q) return;
+  if(!LAST_MATCH){ alert('Upload documents or load the sample demo first!'); return; }
+  inp.value = '';
+  const log = document.getElementById('chatLog');
+  log.innerHTML += '<div class="msg msg-user">'+esc(q)+'</div>';
+  const waitId = 'wait-'+Date.now();
+  log.innerHTML += '<div class="msg msg-agent" id="'+waitId+'"><span class="spinner"></span> Thinking with grounded client data...</div>';
+  log.scrollTop = log.scrollHeight;
+  try{
+    const r = await fetch('/api/agent/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:q, profile:getProfile(), docs:LAST_DOCS, match_result:LAST_MATCH, history:CHAT_HISTORY})
+    });
+    const d = await r.json();
+    CHAT_HISTORY.push({role:'user', content:q}, {role:'assistant', content:d.answer||''});
+    const srcLinks = (d.sources?.videos||[]).map(v=>'<a style="color:var(--cyan)" target="_blank" href="'+esc(v.url)+'">'+esc(v.title)+'</a>').join(' · ');
+    const el = document.getElementById(waitId);
+    el.innerHTML = esc(d.answer||'No response.').replace(/\\*\\*(.+?)\\*\\*/g,'<b>$1</b>') +
+      '<div class="small" style="margin-top:6px"><span class="pill '+(d.engine==='workers_ai'?'info':'ok')+'">'+(d.engine==='workers_ai'?'Workers AI':'Grounded')+'</span>'+(srcLinks?' · '+srcLinks:'')+'</div>';
+    log.scrollTop = log.scrollHeight;
+  }catch(err){
+    document.getElementById(waitId).textContent = 'Error: '+(err.message||err);
+  }
 }
 
 async function extractFileText(file){
@@ -527,9 +660,11 @@ async function analyzeAndMatch(){
   if(!r.ok){ status.innerHTML = '<span class="pill bad">Analyze error</span> '+esc(data.error||r.status); return; }
   LAST_DOCS = data.docs;
   LAST_MATCH = data.match;
+  LAST_COUNCIL = null;
   applyExtractedToForm(data.docs);
   renderDocsVault(data.docs);
   renderMatch(data.match);
+  runCouncil();
   document.getElementById('clearDocsBtn').style.display = 'inline-flex';
   status.innerHTML = '<span class="pill ok">READY</span> Analyzed <b>'+data.docs.total_files+'</b> document(s) · Auto-filled <b>'+data.docs.auto_filled_fields.length+'</b> field(s) · Found <b>'+data.match.top_10_money.length+'</b> highest-confidence matches!';
   setStep(3);
@@ -666,7 +801,9 @@ async function runMatch(scroll=false){
   const r = await fetch('/api/match', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(getProfile())});
   const d = await r.json();
   LAST_MATCH = d;
+  LAST_COUNCIL = null;
   renderMatch(d);
+  runCouncil();
   setStep(3);
   if(scroll){
     switchTab('top10');

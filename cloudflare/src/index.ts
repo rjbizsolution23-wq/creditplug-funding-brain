@@ -1,3 +1,4 @@
+import { runAgentChat, runAgentCouncil, type AiBinding } from "./agents";
 import { PORTAL_HTML } from "./html";
 import { askBrain, getBrainStats } from "./search";
 import {
@@ -16,6 +17,7 @@ export interface Env {
   BRAND_NAME: string;
   RJ_CRM_URL: string;
   WEBHOOK_SECRET?: string;
+  AI?: AiBinding;
 }
 
 const CORS_HEADERS: Record<string, string> = {
@@ -106,6 +108,7 @@ export default {
           runtime: "cloudflare-workers",
           environment: env.ENVIRONMENT,
           crm_configured: Boolean(env.RJ_CRM_URL && env.WEBHOOK_SECRET),
+          workers_ai_bound: Boolean(env.AI),
           stats: getBrainStats(),
         });
       }
@@ -174,6 +177,31 @@ export default {
           return jsonResp({ error: "Missing file field" }, 400);
         }
         return jsonResp(parseCreditReportText(await request.text()));
+      }
+
+      if (pathname === "/api/agent/run" && method === "POST") {
+        const body = (await request.json()) as {
+          profile?: ClientProfile;
+          docs?: Record<string, any> | null;
+          match_result?: ReturnType<typeof matchClient>;
+        };
+        const profile = body.profile || {};
+        const council = await runAgentCouncil(env.AI, profile, body.docs || null, body.match_result);
+        return jsonResp(council);
+      }
+
+      if (pathname === "/api/agent/chat" && method === "POST") {
+        const body = (await request.json()) as {
+          question?: string;
+          profile?: ClientProfile;
+          docs?: Record<string, any> | null;
+          match_result?: ReturnType<typeof matchClient>;
+          history?: Array<{ role: string; content: string }>;
+        };
+        const q = String(body.question || "").trim();
+        if (!q) return jsonResp({ error: "question required" }, 400);
+        const reply = await runAgentChat(env.AI, q, body.profile || {}, body.docs || null, body.match_result, body.history || []);
+        return jsonResp(reply);
       }
 
       if (pathname === "/api/match" && method === "POST") {

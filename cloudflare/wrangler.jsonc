@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-23",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "ai": {
+    "binding": "AI"
+  },
   "routes": [
     {
       "pattern": "funding.rjbusinesssolutions.org",
