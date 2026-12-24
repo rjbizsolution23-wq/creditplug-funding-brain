@@ -2,6 +2,7 @@
 
 A fact-checked **Business Funding, Credit Report & Bank Statement Underwriting Corpus + Matcher Engine** built from **Credit Plug's full 1,666-video YouTube channel (`@creditplug`)** + the seed video [`xM9yT8fdtxk`](https://www.youtube.com/watch?v=xM9yT8fdtxk) (*Cashera Instant*), cross-verified against official 2026 primary sources (`sba.gov`, `ecfr.gov`, `sec.gov`, `ftc.gov`, `cfpb.gov`, and lender disclosures).
 
+- **Live Cloudflare Edge Portal:** https://funding-brain-portal.rickjefferson.workers.dev
 - **GitHub:** https://github.com/rjbizsolution23-wq/creditplug-funding-brain
 - **License:** MIT
 
@@ -23,7 +24,11 @@ python funding_brain/brain_cli.py parse-bank path/to/statement.pdf
 # Parse a real PDF/TXT credit report for FICO scores, utilization, collections & inquiries
 python funding_brain/brain_cli.py parse-credit path/to/credit_report.pdf
 
-# Launch the local PDF Upload Web Portal (http://127.0.0.1:8090)
+# Deploy the Cloudflare Edge Portal & API (no localhost needed)
+wrangler deploy --config funding_brain/cloudflare/wrangler.jsonc
+wrangler secret put WEBHOOK_SECRET --config funding_brain/cloudflare/wrangler.jsonc
+
+# (Optional) Launch local FastAPI portal instead (http://127.0.0.1:8090)
 python funding_brain/portal_server.py
 
 # Wire globally (4 skills x 4 agent dirs, 8-tool MCP server, global rule, funding-brain CLI)
@@ -33,10 +38,12 @@ python funding_brain/install_global.py
 pytest funding_brain/tests/test_funding_brain.py -v
 ```
 
-## Web Upload Portal & CRM Integration
+## Cloudflare Edge Portal & CRM Integration
 
-- **Web Upload Portal (`portal_server.py`):** Local FastAPI single-file portal running on `http://127.0.0.1:8090` for zero-leak bank statement/credit report PDF parsing, 49-lender matching, corpus Q&A, and one-click CRM push.
-  - Endpoints: `GET /`, `GET /health`, `POST /api/parse-bank`, `POST /api/parse-credit`, `POST /api/match`, `POST /api/push-crm`, `POST /api/ask`.
+- **Live Cloudflare Worker (`cloudflare/`):** Deployed at `https://funding-brain-portal.rickjefferson.workers.dev` (8 ms startup, 173 KiB gzipped). Uses browser-side `pdf.js` so raw bank statement & credit report PDFs are parsed locally in the browser and never leave the user's device, then scored deterministically on Cloudflare Edge against all 49 lenders, 2026 SBA rules, and 11-state disclosure laws.
+  - Endpoints: `GET /`, `GET /health`, `GET /api/lenders`, `GET /api/rules`, `GET /api/ask?q=...`, `POST /api/parse-bank`, `POST /api/parse-credit`, `POST /api/match`, `POST /api/push-crm`.
+  - Live CRM push targets `https://crm.rjbusinesssolutions.org/api/webhook/activity` using the encrypted `WEBHOOK_SECRET` Worker secret.
+- **Local FastAPI Portal (`portal_server.py`):** Optional local fallback running on `http://127.0.0.1:8090` with the same API surface.
 - **RJ Sovereign CRM Bridge (`crm_bridge.py`):** Posts scored underwriting results to `http://127.0.0.1:8040/api/webhook/activity` (with `X-Webhook-Secret`), and automatically falls back to `data/crm_outbox.jsonl` if the CRM server is offline.
 - **Native CRM Endpoint:** In `rj_sovereign_crm/engine/crm_pipeline_bridge.py`, `"Business Funding & Credit Advisory"` is registered in `NICHE_BLUEPRINTS` and `POST /api/funding/underwrite` runs the deterministic matcher and auto-creates a scored Deal + Activity entry.
 
