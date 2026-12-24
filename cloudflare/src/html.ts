@@ -270,6 +270,8 @@ export const PORTAL_HTML = `<!doctype html>
       </div>
       <div class="row-actions">
         <button class="btn btn-sec" id="clearDocsBtn" style="display:none" onclick="clearDocs()">Clear Docs</button>
+        <button class="btn btn-sec" onclick="document.getElementById('ocrFiles').click()" title="Convert scanned PDFs or phone photos via Cloudflare Workers AI toMarkdown()">📷 Edge OCR (Scans)</button>
+        <input type="file" id="ocrFiles" accept=".pdf,.png,.jpg,.jpeg,.webp" multiple style="display:none" />
         <button class="btn btn-gold btn-lg" onclick="runMatch(true)">Find Top 10 Money Matches →</button>
       </div>
     </div>
@@ -362,9 +364,11 @@ export const PORTAL_HTML = `<!doctype html>
       <div class="tabs no-print">
         <button class="tab active" id="tabBtn-top10" onclick="switchTab('top10')">🔥 Top 10 Money Matches</button>
         <button class="tab" id="tabBtn-agents" onclick="switchTab('agents')">🤖 AI Agent Council</button>
-        <button class="tab" id="tabBtn-seq" onclick="switchTab('seq')">Full Funding Sequence</button>
-        <button class="tab" id="tabBtn-comp" onclick="switchTab('comp')">Compliance &amp; Action Plan</button>
-        <button class="tab" id="tabBtn-block" onclick="switchTab('block')">Conditional &amp; Blocked</button>
+        <button class="tab" id="tabBtn-whatif" onclick="switchTab('whatif')">🎛️ What-If &amp; APR Disclosure</button>
+        <button class="tab" id="tabBtn-vault" onclick="switchTab('vault')">🗄️ Deal Vault &amp; Intake</button>
+        <button class="tab" id="tabBtn-seq" onclick="switchTab('seq')">Full Sequence</button>
+        <button class="tab" id="tabBtn-comp" onclick="switchTab('comp')">Compliance &amp; Fixes</button>
+        <button class="tab" id="tabBtn-block" onclick="switchTab('block')">Blocked</button>
       </div>
 
       <!-- Tab 1: Top 10 Highest-Confidence Money -->
@@ -424,6 +428,84 @@ export const PORTAL_HTML = `<!doctype html>
           <div class="row-actions">
             <input id="chatInput" placeholder="Ask the underwriting copilot..." style="flex:1" onkeydown="if(event.key==='Enter')sendCopilot()" />
             <button class="btn btn-gold" onclick="sendCopilot()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: What-If Simulator & Commercial Financing Disclosure APR Calculator -->
+      <div class="tab-pane" id="pane-whatif" style="display:none">
+        <div class="grid2">
+          <div>
+            <h2 style="color:var(--gold)">What-If Funding Simulator</h2>
+            <p class="sec-sub">Move sliders to see exact score gain, extra funding capacity &amp; newly unlocked lenders before applying.</p>
+            <div style="display:grid;gap:10px;background:var(--bg2);padding:14px;border-radius:12px;border:1px solid var(--border)">
+              <div><label class="fld">Target Utilization: <b id="wi_util_v">9%</b></label><input id="wi_util" type="range" min="1" max="90" value="9" oninput="document.getElementById('wi_util_v').textContent=this.value+'%';runWhatIf()" /></div>
+              <div><label class="fld">Monthly Net Revenue: <b id="wi_rev_v">$38,000</b></label><input id="wi_rev" type="range" min="2000" max="150000" step="2000" value="38000" oninput="document.getElementById('wi_rev_v').textContent=fmt(this.value);runWhatIf()" /></div>
+              <div><label class="fld">Cash Balance: <b id="wi_cash_v">$30,000</b></label><input id="wi_cash" type="range" min="0" max="100000" step="2500" value="30000" oninput="document.getElementById('wi_cash_v').textContent=fmt(this.value);runWhatIf()" /></div>
+              <div><label class="fld">Max NSFs / Month: <b id="wi_nsf_v">0</b></label><input id="wi_nsf" type="range" min="0" max="6" value="0" oninput="document.getElementById('wi_nsf_v').textContent=this.value;runWhatIf()" /></div>
+              <div class="row-actions">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input id="wi_gusto" type="checkbox" style="width:auto" onchange="runWhatIf()" /> Add Gusto Payroll</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input id="wi_qbo" type="checkbox" style="width:auto" onchange="runWhatIf()" /> Connect QuickBooks Online</label>
+              </div>
+              <button class="btn btn-gold" onclick="runWhatIf()">Calculate Unlock Delta</button>
+            </div>
+            <div id="whatIfOut" class="small" style="margin-top:12px"></div>
+          </div>
+
+          <div>
+            <h2 style="color:var(--cyan)">CA / NY / TX / FL Disclosure &amp; APR Calculator</h2>
+            <p class="sec-sub">Reg Z-aligned Estimated APR preview for MCAs &amp; term loans. Archive immutable JSON snapshot to R2 + D1.</p>
+            <div class="grid2" style="background:var(--bg2);padding:14px;border-radius:12px;border:1px solid var(--border);gap:10px">
+              <div><label class="fld">State</label><select id="dc_state"><option>CA</option><option>NY</option><option>TX</option><option>FL</option><option>GA</option><option>VA</option><option>UT</option><option>CT</option><option>KS</option><option>MO</option><option>LA</option><option>OTHER</option></select></div>
+              <div><label class="fld">Product</label><select id="dc_prod"><option value="mca_sales_based">MCA / Sales-Based</option><option value="term_loan">Term Loan</option><option value="line_of_credit">Line of Credit</option><option value="factoring">Factoring</option></select></div>
+              <div><label class="fld">Funding Amount ($)</label><input id="dc_amt" type="number" value="50000" /></div>
+              <div><label class="fld">Origination / Broker Fees ($)</label><input id="dc_fees" type="number" value="1500" /></div>
+              <div><label class="fld">Factor Rate (e.g. 1.28)</label><input id="dc_factor" type="number" step="0.01" value="1.28" /></div>
+              <div><label class="fld">Est. Term (Months)</label><input id="dc_term" type="number" value="9" /></div>
+              <div><label class="fld">Frequency</label><select id="dc_freq"><option value="daily_business">Daily (Business Days)</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+              <div style="display:flex;align-items:end;gap:6px"><button class="btn btn-sec" onclick="calcDisclosure(false)">Calculate</button><button class="btn btn-gold" onclick="calcDisclosure(true)">Save to R2</button></div>
+            </div>
+            <div id="discOut" class="small" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: D1 Deal Vault, Magic-Link Intake & Outcomes -->
+      <div class="tab-pane" id="pane-vault" style="display:none">
+        <div class="grid2" style="margin-bottom:16px">
+          <div style="background:var(--bg2);padding:14px;border-radius:12px;border:1px solid var(--border)">
+            <h2 style="color:var(--gold)">Send Secure Client Magic-Link Intake</h2>
+            <p class="sec-sub">Client opens link on phone/laptop, drops PDFs (zero-leak), auto-runs 5 Agents &amp; pushes to RJ CRM.</p>
+            <div class="row-actions">
+              <input id="mkLabel" placeholder="Client / Business Name" style="flex:1" />
+              <input id="mkEmail" placeholder="client@email.com" style="flex:1" />
+              <button class="btn btn-gold" onclick="createMagicLink()">Generate Link</button>
+            </div>
+            <div id="mkOut" class="small" style="margin-top:10px"></div>
+          </div>
+          <div style="background:var(--bg2);padding:14px;border-radius:12px;border:1px solid var(--border)">
+            <h2 style="color:var(--cyan)">Log Actual Lender Outcome (Calibration Loop)</h2>
+            <div class="row-actions" style="margin-bottom:8px">
+              <input id="ocLender" placeholder="Lender name (e.g. Ramp)" style="flex:1" />
+              <select id="ocDecision" style="width:130px"><option value="approved">Approved</option><option value="declined">Declined</option><option value="pending">Pending</option></select>
+              <input id="ocAmt" type="number" placeholder="Limit $" style="width:110px" />
+              <button class="btn btn-sec" onclick="logLenderOutcome()">Log</button>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-gold" onclick="saveDealToVault()">Save Current Deal to D1 + R2</button>
+              <button class="btn btn-sec" onclick="refreshVault()">Refresh Vault</button>
+              <span id="vaultMsg" class="small"></span>
+            </div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <h3>Saved Deals (Cloudflare D1)</h3>
+            <div style="overflow-x:auto"><table id="dealsTable"><tr><td class="small">Click Refresh Vault to load saved deals.</td></tr></table></div>
+          </div>
+          <div>
+            <h3>Recent Audit Log &amp; Outcomes</h3>
+            <div id="auditBox" class="small" style="max-height:240px;overflow:auto"></div>
           </div>
         </div>
       </div>
@@ -509,12 +591,119 @@ function setStep(active){
 }
 
 function switchTab(name){
-  ['top10','agents','seq','comp','block'].forEach(k=>{
+  ['top10','agents','whatif','vault','seq','comp','block'].forEach(k=>{
     document.getElementById('pane-'+k).style.display = (k===name)?'block':'none';
     document.getElementById('tabBtn-'+k).classList.toggle('active', k===name);
   });
-  if(name==='agents' && LAST_MATCH && !LAST_COUNCIL){
-    runCouncil();
+  if(name==='agents' && LAST_MATCH && !LAST_COUNCIL) runCouncil();
+  if(name==='vault') refreshVault();
+  if(name==='whatif' && LAST_MATCH) runWhatIf();
+}
+
+// Edge OCR listener (Cloudflare Workers AI toMarkdown)
+document.getElementById('ocrFiles').addEventListener('change', async e=>{
+  const files = Array.from(e.target.files || []);
+  if(!files.length) return;
+  const st = document.getElementById('vaultStatus');
+  st.innerHTML = '<span class="spinner"></span> Running Cloudflare Workers AI Edge OCR (toMarkdown) on '+files.length+' file(s)...';
+  try{
+    const fd = new FormData();
+    for(const f of files) fd.append('files', f);
+    const r = await fetch('/api/ocr', {method:'POST', body:fd});
+    const d = await r.json();
+    if(!r.ok){ st.innerHTML = '<span class="pill bad">OCR Error</span> '+esc(d.error||r.status); return; }
+    for(const item of (d.files||[])){
+      const idx = UPLOADED_FILES.findIndex(x=>x.filename===item.filename);
+      if(idx>=0) UPLOADED_FILES[idx] = {filename:item.filename, text:item.text};
+      else UPLOADED_FILES.push({filename:item.filename, text:item.text});
+    }
+    e.target.value = '';
+    await analyzeAndMatch();
+  }catch(err){
+    st.innerHTML = '<span class="pill bad">OCR failed</span> '+esc(err.message||err);
+  }
+});
+
+async function runWhatIf(){
+  const base = getProfile();
+  const sim = JSON.parse(JSON.stringify(base));
+  sim.personal_credit.revolving_utilization_pct = +document.getElementById('wi_util').value;
+  sim.bank_statements.avg_monthly_true_net_revenue_usd = +document.getElementById('wi_rev').value;
+  sim.bank_statements.avg_daily_balance_usd = +document.getElementById('wi_cash').value;
+  sim.bank_statements.nsf_count_per_month_max = +document.getElementById('wi_nsf').value;
+  const plats = new Set(sim.business.active_platforms || []);
+  if(document.getElementById('wi_gusto').checked) plats.add('gusto');
+  if(document.getElementById('wi_qbo').checked) plats.add('quickbooks_online');
+  sim.business.active_platforms = Array.from(plats);
+  const r = await fetch('/api/what-if', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({base_profile:base, sim_profile:sim})});
+  const d = await r.json();
+  document.getElementById('whatIfOut').innerHTML =
+    '<div class="alert '+(d.score_delta>0||d.newly_unlocked.length?'green':'amber')+'">'+
+    '<b>Score:</b> '+d.score_before+' → <b>'+d.score_after+'</b> ('+(d.score_delta>=0?'+':'')+d.score_delta+') · '+
+    '<b>Top-10 Delta:</b> '+(d.top_10_high_delta_usd>=0?'+':'')+fmt(d.top_10_high_delta_usd)+' · '+
+    '<b>Pre-Qual:</b> '+d.pre_qual_before+' → <b>'+d.pre_qual_after+'</b>'+
+    (d.newly_unlocked.length ? '<br/><b>Newly Unlocked ('+d.newly_unlocked.length+'):</b> '+d.newly_unlocked.map(u=>'<span class="pill ok">'+esc(u.name)+' ('+fmt(u.est_high_usd)+')</span>').join(' ') : '')+
+    '</div>';
+}
+
+async function calcDisclosure(save){
+  const payload = {
+    client_name: document.getElementById('client_name').value,
+    state_code: document.getElementById('dc_state').value,
+    product_type: document.getElementById('dc_prod').value,
+    funding_amount_usd: +document.getElementById('dc_amt').value,
+    origination_and_broker_fees_usd: +document.getElementById('dc_fees').value,
+    factor_rate: +document.getElementById('dc_factor').value,
+    estimated_term_months: +document.getElementById('dc_term').value,
+    payment_frequency: document.getElementById('dc_freq').value,
+    save: Boolean(save)
+  };
+  const r = await fetch('/api/disclosure/calculate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  const d = await r.json();
+  document.getElementById('discOut').innerHTML =
+    '<div class="alert '+(d.apr_mandated_on_mca?'amber':'green')+'">'+
+    '<b>'+esc(d.state_code)+' — '+esc(d.statute)+'</b><br/>'+
+    'Net Provided: <b>'+fmt(d.net_amount_provided_to_recipient_usd)+'</b> · Total Repayment: <b>'+fmt(d.total_repayment_amount_usd)+'</b> · Finance Charge: <b>'+fmt(d.total_finance_charge_usd)+'</b><br/>'+
+    'Est. Payment: <b>'+fmt(d.estimated_payment_amount_usd)+'</b> ('+d.num_estimated_payments+' payments) · <b style="color:var(--gold)">Est. APR: '+d.estimated_apr_pct+'%</b> · Total Cost: '+d.total_cost_percentage+'%'+
+    (d.archived_id?'<br/><span class="pill ok">ARCHIVED R2/D1: '+esc(d.archived_id)+'</span>':'')+
+    (d.warnings.length?'<br/><span style="color:#fbbf24">'+d.warnings.map(esc).join(' · ')+'</span>':'')+
+    '</div>';
+}
+
+async function saveDealToVault(){
+  if(!LAST_MATCH){ alert('Upload documents or run a match first!'); return; }
+  const r = await fetch('/api/deals', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({client_email:document.getElementById('client_email').value, doc_readiness_pct:LAST_DOCS?.doc_readiness_pct||0, profile:getProfile(), match:LAST_MATCH, council_memo:LAST_COUNCIL?.executive_memo||''})});
+  const d = await r.json();
+  document.getElementById('vaultMsg').innerHTML = '<span class="pill ok">SAVED '+esc(d.id)+'</span>';
+  refreshVault();
+}
+
+async function createMagicLink(){
+  const r = await fetch('/api/intake/create', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({label:document.getElementById('mkLabel').value||document.getElementById('client_name').value, client_email:document.getElementById('mkEmail').value, expires_days:7})});
+  const d = await r.json();
+  document.getElementById('mkOut').innerHTML = '<b>Copy &amp; Send (expires '+esc(d.expires_at.slice(0,10))+'):</b> <input readonly value="'+esc(d.url)+'" onclick="this.select();navigator.clipboard?.writeText(this.value)" />';
+}
+
+async function logLenderOutcome(){
+  const name = document.getElementById('ocLender').value.trim();
+  if(!name) return;
+  const r = await fetch('/api/outcomes', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({lender_id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), lender_name:name, decision:document.getElementById('ocDecision').value, approved_amount_usd:+document.getElementById('ocAmt').value||0})});
+  const d = await r.json();
+  document.getElementById('vaultMsg').innerHTML = '<span class="pill ok">OUTCOME LOGGED '+esc(d.id)+'</span>';
+  document.getElementById('ocLender').value = '';
+  refreshVault();
+}
+
+async function refreshVault(){
+  try{
+    const [rd, ra] = await Promise.all([fetch('/api/deals'), fetch('/api/audit')]);
+    const dd = await rd.json();
+    const da = await ra.json();
+    document.getElementById('dealsTable').innerHTML = '<thead><tr><th>Client</th><th>Score</th><th>Top-10 High</th><th>State</th><th>Saved</th></tr></thead><tbody>'+
+      ((dd.deals||[]).map(x=>'<tr><td><b>'+esc(x.client_name)+'</b></td><td>'+x.fundability_score+'</td><td>'+fmt(x.top_10_high_usd)+'</td><td>'+esc(x.operating_state||'-')+'</td><td class="small">'+esc((x.created_at||'').slice(0,10))+'</td></tr>').join('') || '<tr><td colspan="5" class="small">No deals saved yet.</td></tr>')+'</tbody>';
+    document.getElementById('auditBox').innerHTML = (da.logs||[]).map(l=>'<div style="padding:5px 0;border-bottom:1px solid var(--border)"><span class="pill info">'+esc(l.event_type)+'</span> '+esc(l.summary)+' <span class="small">'+esc((l.created_at||'').slice(0,16).replace('T',' '))+'</span></div>').join('') || 'No audit events yet.';
+  }catch(err){
+    document.getElementById('vaultMsg').textContent = 'Refresh error: '+err.message;
   }
 }
 

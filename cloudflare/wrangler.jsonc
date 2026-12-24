@@ -8,6 +8,22 @@
   "ai": {
     "binding": "AI"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "funding-brain-db",
+      "database_id": "9329c341-4f8f-4ced-a4eb-769481f0dc10"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "VAULT_R2",
+      "bucket_name": "funding-brain-vault"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 13 * * 1"]
+  },
   "routes": [
     {
       "pattern": "funding.rjbusinesssolutions.org",

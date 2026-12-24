@@ -90,10 +90,17 @@ function extractAmount(text: string, labelPattern: string): number | null {
 
 export interface ParsedBankStatement {
   filename?: string;
+  beginning_balance_detected_usd?: number | null;
   total_deposits_detected_usd: number | null;
   total_withdrawals_detected_usd: number | null;
   ending_balance_detected_usd: number | null;
   avg_daily_balance_detected_usd: number | null;
+  math_reconciliation?: {
+    checked: boolean;
+    balanced: boolean;
+    expected_ending_usd: number | null;
+    discrepancy_usd: number | null;
+  };
   deposit_line_count: number;
   nsf_overdraft_event_count: number;
   nsf_sample_hits: string[];
@@ -119,9 +126,27 @@ export function parseBankStatementText(rawText: string, filename?: string): Pars
   const negHits = findHits(rawText, pats.negative_balance_marker);
 
   const endingBal = extractAmount(rawText, "ending balance|closing balance|new balance");
+  const beginningBal = extractAmount(rawText, "beginning balance|opening balance|previous balance");
   const adb = extractAmount(rawText, "average daily balance|avg\\.?\\s*daily balance|average ledger balance");
   const totalDeposits = extractAmount(rawText, "total deposits|deposits and other credits|deposits/credits");
   const totalWithdrawals = extractAmount(rawText, "total withdrawals|withdrawals and debits|checks and debits");
+
+  let mathRecon: { checked: boolean; balanced: boolean; expected_ending_usd: number | null; discrepancy_usd: number | null } = {
+    checked: false,
+    balanced: true,
+    expected_ending_usd: null,
+    discrepancy_usd: null,
+  };
+  if (beginningBal != null && totalDeposits != null && totalWithdrawals != null && endingBal != null) {
+    const expected = Math.round((beginningBal + totalDeposits - totalWithdrawals) * 100) / 100;
+    const disc = Math.round((endingBal - expected) * 100) / 100;
+    mathRecon = {
+      checked: true,
+      balanced: Math.abs(disc) <= 1.0,
+      expected_ending_usd: expected,
+      discrepancy_usd: disc,
+    };
+  }
 
   const distinctMcas = Array.from(new Set(mcaHits.map((h) => h.toLowerCase()))).sort();
   const depositLineRx = /^.*(deposit|stripe|square|shopify|ach credit|payroll|doordash|uber|lyft).*\$?[\d,]+\.\d{2}.*$/gim;
@@ -129,10 +154,12 @@ export function parseBankStatementText(rawText: string, filename?: string): Pars
 
   return {
     ...(filename ? { filename } : {}),
+    beginning_balance_detected_usd: beginningBal,
     total_deposits_detected_usd: totalDeposits,
     total_withdrawals_detected_usd: totalWithdrawals,
     ending_balance_detected_usd: endingBal,
     avg_daily_balance_detected_usd: adb,
+    math_reconciliation: mathRecon,
     deposit_line_count: depositLines.length,
     nsf_overdraft_event_count: nsfHits.length,
     nsf_sample_hits: nsfHits.slice(0, 10),
@@ -557,6 +584,13 @@ export function analyzeAllDocuments(files: Array<{ filename: string; text: strin
       if (b.gambling_flag) highlights.push("Gambling flag");
       if (b.crypto_flag) highlights.push("Crypto flag");
       if (b.suspected_transfer_loops) highlights.push("Transfer loop risk");
+      if (b.math_reconciliation?.checked) {
+        highlights.push(
+          b.math_reconciliation.balanced
+            ? "Math check ✓ balanced"
+            : `⚠️ Math mismatch ($${b.math_reconciliation.discrepancy_usd})`
+        );
+      }
     } else if (docType === "credit_report") {
       hasCredit = true;
       const c = parseCreditReportText(text, filename);
