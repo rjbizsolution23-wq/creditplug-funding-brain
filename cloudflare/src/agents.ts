@@ -27,8 +27,9 @@ export interface CouncilResult {
   top_actions_today: string[];
 }
 
-const PRIMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct";
-const FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const PRIMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const TERTIARY_MODEL = "@cf/meta/llama-3.1-8b-instruct";
 
 const GUARDRAIL_SYSTEM = `You are part of the RJ Sovereign Funding & Underwriting AI Agent Council (2026 fact-checked).
 STRICT RULES:
@@ -46,7 +47,7 @@ async function callWorkersAi(
   maxTokens = 450
 ): Promise<{ text: string; model: string } | null> {
   if (!ai) return null;
-  for (const model of [PRIMARY_MODEL, FALLBACK_MODEL]) {
+  for (const model of [PRIMARY_MODEL, FALLBACK_MODEL, TERTIARY_MODEL]) {
     try {
       const out = await ai.run(model, {
         messages: [
