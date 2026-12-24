@@ -2,7 +2,7 @@
 
 A fact-checked **Business Funding, Credit Report & Bank Statement Underwriting Corpus + Matcher Engine** built from **Credit Plug's full 1,666-video YouTube channel (`@creditplug`)** + the seed video [`xM9yT8fdtxk`](https://www.youtube.com/watch?v=xM9yT8fdtxk) (*Cashera Instant*), cross-verified against official 2026 primary sources (`sba.gov`, `ecfr.gov`, `sec.gov`, `ftc.gov`, `cfpb.gov`, and lender disclosures).
 
-- **Live Cloudflare Edge Portal:** https://funding-brain-portal.rickjefferson.workers.dev
+- **Live Cloudflare Edge Portal:** https://funding.rjbusinesssolutions.org (`https://funding-brain-portal.rickjefferson.workers.dev`)
 - **GitHub:** https://github.com/rjbizsolution23-wq/creditplug-funding-brain
 - **License:** MIT
 
@@ -40,7 +40,7 @@ pytest funding_brain/tests/test_funding_brain.py -v
 
 ## Cloudflare Edge Portal & CRM Integration
 
-- **Live Cloudflare Worker (`cloudflare/`):** Deployed at `https://funding-brain-portal.rickjefferson.workers.dev` (8 ms startup, 173 KiB gzipped). Uses browser-side `pdf.js` so raw bank statement & credit report PDFs are parsed locally in the browser and never leave the user's device, then scored deterministically on Cloudflare Edge against all 49 lenders, 2026 SBA rules, and 11-state disclosure laws.
+- **Live Cloudflare Worker (`cloudflare/`):** Deployed at `https://funding.rjbusinesssolutions.org` (also on `https://funding-brain-portal.rickjefferson.workers.dev`, 8–10 ms startup, 173 KiB gzipped). Uses browser-side `pdf.js` so raw bank statement & credit report PDFs are parsed locally in the browser and never leave the user's device, then scored deterministically on Cloudflare Edge against all 49 lenders, 2026 SBA rules, and 11-state disclosure laws.
   - Endpoints: `GET /`, `GET /health`, `GET /api/lenders`, `GET /api/rules`, `GET /api/ask?q=...`, `POST /api/parse-bank`, `POST /api/parse-credit`, `POST /api/match`, `POST /api/push-crm`.
   - Live CRM push targets `https://crm.rjbusinesssolutions.org/api/webhook/activity` using the encrypted `WEBHOOK_SECRET` Worker secret.
 - **Local FastAPI Portal (`portal_server.py`):** Optional local fallback running on `http://127.0.0.1:8090` with the same API surface.
