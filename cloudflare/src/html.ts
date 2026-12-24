@@ -578,11 +578,11 @@ export const PORTAL_HTML = `<!doctype html>
         <option value="C">C — Creator / Training</option>
         <option value="D">D — Community Self-Report</option>
       </select>
-      <select id="srcFmt" style="width:140px" onchange="loadSources()">
+      <select id="srcFmt" style="width:155px" onchange="loadSources()">
         <option value="">All Formats</option>
-        <option value="channel">Channels</option>
-        <option value="video">Videos</option>
-        <option value="written">Written</option>
+        <option value="channel">Channels (74)</option>
+        <option value="video">Videos (14)</option>
+        <option value="reference">Written Refs (86)</option>
       </select>
       <button class="btn btn-sec" onclick="loadSources()">Filter</button>
     </div>
